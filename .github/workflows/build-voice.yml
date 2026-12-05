@@ -1,0 +1,55 @@
+name: Build Zundamon voice pack
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start official VOICEVOX engine
+        run: |
+          docker run -d --name voicevox -p 127.0.0.1:50021:50021 ghcr.io/voicevox/voicevox_engine:cpu-0.26.2
+          for i in $(seq 1 120); do
+            if curl -fsS http://127.0.0.1:50021/version; then exit 0; fi
+            sleep 3
+          done
+          docker logs voicevox
+          exit 1
+      - name: Generate fixed phrases only
+        run: |
+          python3 - <<'PY'
+          import base64, json, subprocess, urllib.parse, urllib.request
+          from pathlib import Path
+          base = 'http://127.0.0.1:50021'
+          def request(path, params=None, data=None, post=False):
+              url = base + path + ('?' + urllib.parse.urlencode(params) if params else '')
+              req = urllib.request.Request(url, data=data, method='POST' if post else 'GET', headers={'Content-Type':'application/json'})
+              with urllib.request.urlopen(req, timeout=180) as res:
+                  return res.read()
+          speakers = json.loads(request('/speakers'))
+          speaker = next(s['id'] for c in speakers if c['name']=='ずんだもん' for s in c['styles'] if s['name']=='ノーマル')
+          phrases = json.loads(Path('voice-phrases.json').read_text(encoding='utf-8'))
+          assert isinstance(phrases, list) and 0 < len(phrases) <= 30 and all(isinstance(t,str) and 0 < len(t) < 500 for t in phrases)
+          pack = {}
+          for i, text in enumerate(phrases):
+              query = request('/audio_query', {'text':text, 'speaker':speaker}, b'', True)
+              wav = request('/synthesis', {'speaker':speaker}, query, True)
+              mp3 = subprocess.run(['ffmpeg','-v','error','-f','wav','-i','pipe:0','-ac','1','-codec:a','libmp3lame','-b:a','64k','-f','mp3','pipe:1'], input=wav, stdout=subprocess.PIPE, check=True).stdout
+              assert mp3
+              pack[text] = 'data:audio/mpeg;base64,'+base64.b64encode(mp3).decode('ascii')
+              print(f'Generated {i+1}/{len(phrases)}')
+          Path('voice-pack.js').write_text('// VOICEVOX:ずんだもん (fixed phrases only)\nwindow.ZUNDA_VOICE_PACK = '+json.dumps(pack,ensure_ascii=True)+';\n',encoding='utf-8')
+          PY
+          node --check voice-pack.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zundamon-voice-pack
+          path: voice-pack.js
+          retention-days: 1
+          if-no-files-found: error
+      - name: Stop engine
+        if: always()
+        run: docker rm -f voicevox || true
