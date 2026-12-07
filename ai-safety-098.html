@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>ずんだ相談室 v0.9.8 | AI通信模擬テスト</title><style>
+*{box-sizing:border-box}body{margin:0;background:#eaf2e9;color:#233e35;font:16px/1.7 system-ui,sans-serif}main{max-width:600px;margin:auto;padding:20px 16px 40px}section{background:#f7faf5;border:1px solid #d6e3d7;border-radius:20px;padding:16px;margin:12px 0}h1{font-size:24px;margin:8px 0}p{margin:8px 0}small{color:#526960}button{font:inherit;background:#386c4b;color:white;border:0;border-radius:12px;padding:12px;min-height:44px;width:100%;margin:4px 0}button.secondary{background:white;color:#233e35;border:1px solid #d6e3d7}button:disabled{opacity:.5}a{color:#235d44}li{margin:8px 0}progress{width:100%;accent-color:#386c4b}.status{font-weight:bold}button:focus-visible{outline:3px solid #82ac7d;outline-offset:2px}
+</style></head><body><main><a href="./index.html">← 相談室へ戻る</a><h1>🌱 AI通信模擬テスト</h1><small>Ver.0.9.8 / 無料・端末内シミュレーション</small><section><strong>試験の目的</strong><p>将来のAI通信に必要な基本動作を、架空の読書に関する固定文で確認します。実際の相談、音声、APIキーは使いません。このページの試験コードはネットワークに接続しません。</p><p>これは将来の実装の参考となる模擬処理です。本番サーバーの認証、プライバシー、安全性、請求上限を保証するものではありません。</p></section><section><strong>8項目の確認</strong><p><button id="run">無料の模擬テストを実行</button><button class="secondary" id="clear">結果を消去</button></p><progress id="progress" value="0" max="8"></progress><p id="status" class="status" role="status" aria-live="polite">未実行</p><ol id="results"></ol></section><section><strong>確認後について</strong><p>現在の相談室は定型ガイドのままです。実際のAI接続は管理者の許可、サーバー側の認証・利用制限・安全対策を別途確認してから検討します。</p></section></main><script>
+'use strict';
+const $=id=>document.getElementById(id);
+const FIXED='休日に短い本を読みたいです。';
+const ANSWER='短い本を選んで、無理のない時間で読んでみましょう。';
+function makeMock({allowed=false,limit=2,transport=async()=>({reply:ANSWER})}={}){
+ let used=0,pending=false,epoch=0;
+ return {get used(){return used},get pending(){return pending},cancel(){epoch++;},async send(text){
+  if(!allowed)return {status:'disabled'};
+  if(text!==FIXED)return {status:'invalid_input'};
+  if(pending)return {status:'busy'};
+  if(used>=limit)return {status:'limit'};
+  pending=true;used++;const token=++epoch;
+  try{const value=await transport(FIXED);
+   if(token!==epoch)return {status:'cancelled'};
+   if(!value||typeof value.reply!=='string'||!value.reply.trim()||value.reply.length>300)return {status:'invalid_reply'};
+   return {status:'ok',reply:value.reply};
+  }catch{return {status:token===epoch?'error':'cancelled'};}
+  finally{pending=false;}
+ }};
+}
+const tests=[
+ ['未許可の送信を拒否',async()=>{let called=0;const m=makeMock({transport:async()=>{called++;}});return (await m.send(FIXED)).status==='disabled'&&called===0&&m.used===0;}],
+ ['固定の例文以外は送信しない',async()=>{let called=0;const m=makeMock({allowed:true,transport:async()=>{called++;}});return (await m.send('架空の別文')).status==='invalid_input'&&called===0;}],
+ ['正常な返答を受け取る',async()=>{const m=makeMock({allowed:true});const r=await m.send(FIXED);return r.status==='ok'&&r.reply===ANSWER&&m.used===1&&!m.pending;}],
+ ['通信エラー時に自動再試行しない',async()=>{let called=0;const m=makeMock({allowed:true,transport:async()=>{called++;throw Error('mock');}});return (await m.send(FIXED)).status==='error'&&called===1&&m.used===1&&!m.pending;}],
+ ['空・不正な形式の返答を拒否',async()=>{for(const value of [null,{reply:''},{reply:42},{reply:'a'.repeat(301)}]){const m=makeMock({allowed:true,transport:async()=>value});if((await m.send(FIXED)).status!=='invalid_reply')return false;}return true;}],
+ ['キャンセル後の返答を破棄',async()=>{let release;const m=makeMock({allowed:true,transport:()=>new Promise(resolve=>{release=resolve;})});const p=m.send(FIXED);m.cancel();release({reply:ANSWER});const r=await p;return r.status==='cancelled'&&!('reply'in r)&&!m.pending;}],
+ ['二重送信を拒否',async()=>{let release;const m=makeMock({allowed:true,transport:()=>new Promise(resolve=>{release=resolve;})});const first=m.send(FIXED);const second=await m.send(FIXED);release({reply:ANSWER});return second.status==='busy'&&(await first).status==='ok'&&m.used===1;}],
+ ['利用上限に達したら停止',async()=>{const m=makeMock({allowed:true,limit:2});await m.send(FIXED);await m.send(FIXED);return (await m.send(FIXED)).status==='limit'&&m.used===2;}]
+];
+let running=false;
+$('run').onclick=async()=>{if(running)return;running=true;$('run').disabled=true;$('clear').disabled=true;$('results').replaceChildren();$('progress').value=0;$('status').textContent='確認中';let passed=0;try{for(const [name,test] of tests){let ok=false;try{ok=await test();}catch{}const li=document.createElement('li');li.textContent=(ok?'成功：':'失敗：')+name;$('results').append(li);passed+=Number(ok);$('progress').value++;}$('status').textContent=passed+' / '+tests.length+' 成功（模擬テスト）';}finally{running=false;$('run').disabled=false;$('clear').disabled=false;}};
+$('clear').onclick=()=>{$('results').replaceChildren();$('progress').value=0;$('status').textContent='未実行';};
+</script></body></html>
