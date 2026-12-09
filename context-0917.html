@@ -1,0 +1,54 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'none';media-src 'none';base-uri 'none';form-action 'none'"><title>ずんだ相談室 v0.9.17 | 文脈保持模擬試験</title><style>*{box-sizing:border-box}body{margin:0;background:#eaf2e9;color:#233e35;font:16px/1.7 system-ui,sans-serif}main{max-width:600px;margin:auto;padding:20px 16px}section{background:#f7faf5;border:1px solid #d6e3d7;border-radius:20px;padding:16px;margin:12px 0}h1{font-size:24px}button,input[type=password]{font:inherit;width:100%;min-height:44px;padding:10px;border:1px solid #d6e3d7;border-radius:12px;margin:5px 0}button{background:#386c4b;color:white}button:disabled{opacity:.5}.secondary{background:white;color:#233e35}a{color:#235d44}small{color:#526960}audio{width:100%}li{margin:5px 0}.bubble{border-radius:14px;padding:10px 12px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;background:#e4efdf}.user{background:#d9e9f1;margin-left:20px}.bubble small{display:block}.choices{display:grid;gap:4px}.choices button{text-align:left;background:white;color:#233e35}.notice{font-size:14px;color:#526960}button:focus-visible,a:focus-visible{outline:3px solid #82ac7d;outline-offset:2px}</style></head><body><main><a href="./index.html?v=0917">← 相談室に戻る</a><h1>🌱 会話の文脈保持・模擬試験</h1><p>Ver.0.9.17 / 端末内の固定例文のみ</p><section><strong>無料の文脈保持テスト</strong><p>架空の読書や散歩の会話で、以前の情報を返答に反映し、訂正・話題変更・会話消去を正しく扱えるか確認します。今回は生成AIや音声合成APIを呼び出しません。実際の相談内容を入力・送信する機能はありません。</p><button id="run">無料模擬テストを実行</button><p id="status" role="status" aria-live="polite">未実行</p><ol id="checks"></ol></section><section><strong>会話の体験</strong><p>下の固定例文を選んでください。最初の話題、時間の追加、時間の訂正、話題の切替を順番に試せます。</p><div class="choices" id="choices"></div><div id="chat" role="log" aria-live="polite"></div><button class="secondary" id="clear">会話・文脈を消去</button><p id="memory" class="notice" role="status"></p></section><section><strong>今回の試験範囲</strong><p>会話は端末のメモリにのみ保持し、画面を離れると消去します。外部送信・永続保存・マイク・音声再生はありません。返答はプログラムによる模擬文で、実際のAI生成ではありません。</p><p>医療・心理相談や緊急支援の代わりではありません。</p></section></main><script>
+'use strict';
+const $=id=>document.getElementById(id);
+const samples=Object.freeze({
+ book:'推理小説を読みたい。',
+ time:'10分くらいしか時間がない。',
+ correct:'やっぱり5分にしたい。',
+ follow:'それならどうすればいい？',
+ walk:'話題を変えて、散歩について考えたい。',
+ weather:'晴れている日に行きたい。'
+});
+function initial(){return {topic:null,genre:null,minutes:null,weather:null};}
+function step(state,id){
+ if(!Object.prototype.hasOwnProperty.call(samples,id))return {state:{...state},reply:null};
+ let next={...state},reply='';
+ switch(id){
+ case 'book':next={...initial(),topic:'読書',genre:'推理小説'};reply='推理小説なら、短編から始める方法もあるのだ。';break;
+ case 'time':case 'correct':
+   if(next.topic!=='読書'){reply='まずは何について話すか選んでほしいのだ。';break;}
+   next.minutes=id==='time'?10:5;
+   reply='それなら、'+next.genre+'を'+next.minutes+'分ずつ読んでみるのだ。';break;
+ case 'walk':next={...initial(),topic:'散歩'};reply='散歩について考えるのだ。';break;
+ case 'weather':
+   if(next.topic!=='散歩'){reply='まずは散歩の話題を選んでほしいのだ。';break;}
+   next.weather='晴れ';reply='晴れた日に、無理のない範囲で散歩を楽しむのだ。';break;
+ case 'follow':
+   if(next.topic==='読書')reply=next.genre+(next.minutes!==null?'を'+next.minutes+'分ずつ':'を短い章から')+'読んでみるのだ。';
+   else if(next.topic==='散歩')reply=(next.weather==='晴れ'?'晴れた日に、':'')+'近所を短い時間だけ散歩する方法もあるのだ。';
+   else reply='まだ話題が決まっていないのだ。まずは読書か散歩を選んでね。';break;
+ }
+ return {state:next,reply};
+}
+let state=initial(),turns=0;
+function memory(){const bits=[state.topic,state.genre,state.minutes===null?null:state.minutes+'分',state.weather].filter(Boolean);$('memory').textContent='保持中の試験用情報：'+(bits.join(' ／ ')||'なし');}
+function bubble(role,content){const el=document.createElement('div');el.className='bubble'+(role==='user'?' user':'');const label=document.createElement('small');label.textContent=role==='user'?'固定例文':'模擬返答';el.append(label,document.createTextNode(content));$('chat').append(el);}
+function reset(){state=initial();turns=0;$('chat').replaceChildren();memory();}
+function erase(){reset();$('checks').replaceChildren();$('status').textContent='未実行（画面を離れたため消去）';}
+for(const [id,value] of Object.entries(samples)){const b=document.createElement('button');b.textContent=value;b.onclick=()=>{if(document.hidden)return;const out=step(state,id);if(out.reply===null)return;if(turns>=8){$('memory').textContent='8往復の上限です。会話を消去してから再開してください。';return;}state=out.state;turns++;bubble('user',value);bubble('assistant',out.reply);memory();};$('choices').append(b);}
+$('clear').onclick=reset;
+window.addEventListener('pagehide',erase);document.addEventListener('visibilitychange',()=>{if(document.hidden)erase();});
+function sequence(ids){return ids.reduce((out,id)=>step(out.state,id),{state:initial(),reply:null});}
+const tests=[
+ ['最初の話題を保持する',()=>{const x=sequence(['book']);return x.state.topic==='読書'&&x.state.genre==='推理小説';}],
+ ['前の話題と新しい時間を合わせて返答',()=>{const x=sequence(['book','time']);return x.reply.includes('推理小説')&&x.reply.includes('10分');}],
+ ['追加の質問でも文脈を維持',()=>{const x=sequence(['book','time','follow']);return x.reply.includes('推理小説')&&x.reply.includes('10分');}],
+ ['訂正された条件だけを使用する',()=>{const x=sequence(['book','time','correct','follow']);return x.reply.includes('5分')&&!x.reply.includes('10分');}],
+ ['話題変更で古い条件を消す',()=>{const x=sequence(['book','time','walk','follow']);return x.state.genre===null&&x.state.minutes===null&&x.reply.includes('散歩')&&!x.reply.includes('推理小説');}],
+ ['新しい話題の条件を保持',()=>{const x=sequence(['walk','weather','follow']);return x.state.weather==='晴れ'&&x.reply.includes('晴れ');}],
+ ['不明な入力IDを受理しない',()=>{const s=sequence(['book']).state;const x=step(s,'unknown');return x.reply===null&&JSON.stringify(x.state)===JSON.stringify(s);}],
+ ['初期化すると以前の文脈を使用しない',()=>{const x=step(initial(),'follow');return x.state.topic===null&&!x.reply.includes('推理小説')&&!x.reply.includes('10分');}]
+];
+$('run').onclick=()=>{let pass=0;$('checks').replaceChildren();for(const [name,test] of tests){let ok=false;try{ok=test();}catch{}const li=document.createElement('li');li.textContent=(ok?'成功：':'失敗：')+name;$('checks').append(li);pass+=Number(ok);}$('status').textContent=pass+' / '+tests.length+' 成功（端末内模擬テスト）';};
+memory();
+</script></body></html>
