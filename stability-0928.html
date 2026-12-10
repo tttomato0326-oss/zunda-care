@@ -1,0 +1,38 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'unsafe-inline';style-src 'unsafe-inline';connect-src 'self';media-src blob:;base-uri 'none';form-action 'none'"><meta name="referrer" content="no-referrer"><title>ずんだ相談室 Ver.0.9.28 | 安定性検証</title><style>*{box-sizing:border-box}body{margin:0;background:#eaf2e9;color:#233e35;font:16px/1.7 system-ui,sans-serif}main{max-width:600px;margin:auto;padding:20px 16px}section{background:#f7faf5;border:1px solid #d6e3d7;border-radius:20px;padding:16px;margin:12px 0}h1{font-size:24px}button{font:inherit;width:100%;min-height:44px;padding:10px;border:1px solid #d6e3d7;border-radius:12px;margin:5px 0;background:#386c4b;color:white}button:disabled{opacity:.5}.secondary{background:white;color:#233e35}a{color:#235d44}li{margin:5px 0}small{color:#526960}audio{width:100%}</style></head><body><main><a href="./index.html?v=0928">← 相談室に戻る</a><h1>🌱 総合動作・安定性検証</h1><small>Ver.0.9.28 / 無料 / 架空の通信データのみ</small><section><strong>通信処理の自動試験</strong><p>実際の逐次音声試験と共通の通信解析・音声形式検査を使用し、正常受信、通信中断、重複、異常形式を確認します。生成AIや音声合成APIは使用しません。相談内容は入力できません。</p><button id="run">無料の安定性テストを実行</button><button id="cancel" class="secondary">中止・結果消去</button><p id="status" role="status">未実行</p><ol id="checks"></ol></section><section><strong>実機の音声再生・中止</strong><p>端末内で生成した約3秒の確認音です。ずんだもん音声や外部の音声サービスは使用しません。</p><audio id="audio" controls preload="none"></audio><button id="play">確認音を再生</button><button id="stop" class="secondary">停止・先頭に戻す</button><p id="voice" role="status">未再生</p></section><section><strong>試験範囲</strong><p>通信異常の試験は模擬レスポンスを使用し、公開サーバーへの有料API呼び出しは行いません。二重操作と中止は試験用の制御状態を検証します。通常相談は既存の端末内ガイドです。医療や緊急支援の代わりではありません。</p><a href="./index.html#human-support">人への相談先</a></section></main><script src="./stream-core-0928.js?v=0928"></script><script>
+'use strict';
+const $=id=>document.getElementById(id),core=globalThis.ZundaStream0928;
+let ctrl=null,seq=0,url='',playSeq=0;
+const gate=core?.gate();
+function stopAudio(){playSeq++;const a=$('audio');a.pause();try{a.currentTime=0;}catch{}$('voice').textContent='停止しました。';}
+function reset(){seq++;ctrl?.abort();ctrl=null;gate?.cancel();stopAudio();$('audio').removeAttribute('src');$('audio').load();if(url)URL.revokeObjectURL(url);url='';$('checks').replaceChildren();$('status').textContent='中止・結果消去済み';$('run').disabled=!core;}
+function sampleWav(){const rate=8000,count=rate*3,b=new Uint8Array(44+count*2),v=new DataView(b.buffer);const str=(o,s)=>{for(let i=0;i<s.length;i++)b[o+i]=s.charCodeAt(i);};str(0,'RIFF');v.setUint32(4,b.length-8,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,count*2,true);for(let i=0;i<count;i++){const edge=Math.min(1,i/400,(count-i)/400);v.setInt16(44+i*2,Math.round(800*edge*Math.sin(2*Math.PI*440*i/rate)),true);}return new Blob([b],{type:'audio/wav'});}
+$('play').onclick=async()=>{stopAudio();const n=playSeq,a=$('audio');if(!url){url=URL.createObjectURL(sampleWav());a.src=url;}a.onended=()=>{if(n===playSeq)$('voice').textContent='再生終了';};try{await a.play();if(n===playSeq)$('voice').textContent='再生中';}catch{if(n===playSeq)$('voice').textContent='再生不可。個別の再生ボタンを確認してください。';}};
+$('stop').onclick=stopAudio;$('cancel').onclick=reset;window.addEventListener('pagehide',reset);document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});
+const start={type:'start',version:'0.9.26',testOnly:true,remaining:0},one={type:'turn',turn:1,reply:'架空の例文'},two={type:'turn',turn:2},done={type:'done',ok:true,version:'0.9.26',testOnly:true,remaining:0},err={type:'error',error:'fixture'};
+const line=x=>JSON.stringify(x)+'\n';
+function fixture(chunks,{broken=false,mime='application/x-ndjson'}={}){const enc=new TextEncoder();let i=0;return new Response(new ReadableStream({pull(c){if(i<chunks.length)c.enqueue(typeof chunks[i]==='string'?enc.encode(chunks[i++]):chunks[i++]);else if(broken)c.error(Error('simulated interruption'));else c.close();}}),{headers:{'Content-Type':mime}});}
+async function read(chunks,opts={},signal){const events=[];const result=await core.read(fixture(chunks,opts),d=>events.push(d),signal);return {events,result};}
+async function rejects(fn){try{await fn();return false;}catch{return true;}}
+$('run').onclick=async()=>{if(!core||ctrl||document.hidden)return;const id=gate.begin();if(id===null)return;const n=++seq,c=new AbortController();ctrl=c;$('run').disabled=true;$('checks').replaceChildren();$('status').textContent='検証中…';let pass=0;
+const all=[line(start),line(one),line(two),line(done)];
+const tests=[
+ ['正常な2往復を順番に受信',async()=>{const x=await read(all);return x.result.turns===2&&!x.result.failed&&x.events.length===4;}],
+ ['途中で分割された日本語を復元',async()=>{const bytes=new TextEncoder().encode(all.join(''));const chunks=[];for(let i=0;i<bytes.length;i+=2)chunks.push(bytes.slice(i,i+2));const x=await read(chunks);return x.events[1].reply==='架空の例文';}],
+ ['1往復目を完了前に通知',async()=>{const seen=[];await core.read(fixture(all),d=>seen.push(d.type),c.signal);return seen.indexOf('turn')<seen.indexOf('done');}],
+ ['明示的なサーバーエラーで終了',async()=>{const x=await read([line(start),line(one),line(err)]);return x.result.failed&&x.result.turns===1;}],
+ ['途中切断を成功と扱わない',()=>rejects(()=>read(all.slice(0,2),{broken:true}))],
+ ['完了通知のない通信を拒否',()=>rejects(()=>read(all.slice(0,3)))],
+ ['重複ターンを拒否',()=>rejects(()=>read([line(start),line(one),line(one)]))],
+ ['順序の異常を拒否',()=>rejects(()=>read([line(start),line(two)]))],
+ ['壊れたJSONを拒否',()=>rejects(()=>read([line(start),'{bad}\n']))],
+ ['完了後の余分なデータを拒否',()=>rejects(()=>read([...all,line(two)]))],
+ ['異なる通信形式を拒否',()=>rejects(()=>read(all,{mime:'text/plain'}))],
+ ['中止済みの通信は処理しない',async()=>{const ac=new AbortController();ac.abort();let received=0;const rejected=await rejects(()=>core.read(fixture(all),()=>received++,ac.signal));return rejected&&received===0;}],
+ ['二重操作を拒否',async()=>{const g=core.gate(),x=g.begin();return x!==null&&g.begin()===null;}],
+ ['中止後の古い操作を無効化',async()=>{const g=core.gate(),x=g.begin();g.cancel();const y=g.begin();g.end(x);return !g.valid(x)&&g.valid(y)&&x!==y;}],
+ ['壊れた音声を拒否',()=>rejects(()=>core.wav(btoa('x'.repeat(64))))],
+ ['正常なWAV音声を読み込める',async()=>{const bytes=new Uint8Array(await sampleWav().arrayBuffer());let raw='';for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));return core.wav(btoa(raw)).size===bytes.length;}]
+];
+try{for(const [label,test] of tests){if(n!==seq||!gate.valid(id)||c.signal.aborted)return;let ok=false;try{ok=await test();}catch{}if(n!==seq||!gate.valid(id))return;const el=document.createElement('li');el.textContent=(ok?'成功：':'失敗：')+label;$('checks').append(el);pass+=Number(ok);}$('status').textContent=pass+' / '+tests.length+' 成功（共通処理の模擬試験）';}finally{if(n===seq){gate.end(id);ctrl=null;$('run').disabled=false;}}};
+if(!core){$('run').disabled=true;$('status').textContent='共通通信処理の読み込みに失敗しました。再読み込みしてください。';}
+</script></body></html>
