@@ -1,0 +1,42 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';connect-src 'none';form-action 'none';base-uri 'none'"><title>ずんだ相談室 v1.4.0 | 利用制限と総合確認</title><style>*{box-sizing:border-box}body{margin:0;background:#eaf2e9;color:#233e35;font:16px/1.65 system-ui,sans-serif}main{max-width:600px;margin:auto;padding:14px 12px}h1{font-size:22px;margin:8px 0}h2{font-size:17px;margin:0 0 8px}section,details{background:#f7faf5;border:1px solid #d6e3d7;border-radius:16px;margin:10px 0;padding:12px}p{margin:7px 0}small,.small{font-size:13px;color:#526960}label{display:block;margin:8px 0 3px}button,select{font:inherit;min-height:44px;border:1px solid #d6e3d7;border-radius:12px;padding:8px;color:#233e35;background:#fff;width:100%}button.primary{color:white;background:#386c4b}.row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}progress{width:100%;accent-color:#386c4b}a{color:#235d44}summary{cursor:pointer;font-weight:600}ul{padding-left:23px}.status{padding:10px;background:#e4efdf;border-radius:10px}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #82ac7d;outline-offset:2px}</style></head><body><main><a href="./index.html?v=140">← 相談室に戻る</a><h1>🌱 利用制限と総合確認</h1><small>Ver.1.4.0 / 開発用・無料・模擬試験</small><section><h2>現在の利用範囲</h2><p>定型ガイドと固定例文の検証のみ。生成AI・有料音声合成をこのページから実行することはできません。</p><p class="small">この画面の上限は仮想の金額と回数です。実際のAPI契約の請求額を制限するものではありません。個人情報や相談内容の入力欄、外部API接続、永続保存はありません。</p><a href="./index.html#human-support">人に相談する・緊急時の連絡先 →</a></section><section><h2>仮想予算のシミュレーション</h2><label for="budget">月額目標（模擬）</label><select id="budget"><option value="1000">1,000円</option><option value="2000" selected>2,000円</option><option value="3000">3,000円</option></select><p class="small">一日20回・一件10円以下という仮定で検証します。実際のAPI単価ではありません。</p><p id="date" class="small"></p><strong id="spent"></strong><progress id="bar" max="2000" value="0"></progress><p id="calls"></p><div class="row"><button class="primary" id="request">模擬1回（10円）</button><button id="burst">21回連続の模擬要求</button><button id="nextDay">翌日に進む</button><button id="nextMonth">翌月に進む</button><button id="near">月額上限直前を再現</button><button id="reset">初期化</button></div><p class="status" id="status" role="status"></p></section><section><h2>過去の確認ページ</h2><p><a href="./study-support-110.html">1.1.0 受験・日常の整理</a></p><p><a href="./reply-quality-120.html">1.2.0 固定返答の比較</a></p><p><a href="./voice-quality-130.html">1.3.0 固定例文の端末読み上げ</a></p><p><a href="./index.html#developerTools">端末内設定・過去の無料確認</a></p><p class="small">ページへの移動で、この模擬試験の結果は消去されます。</p></section><details open><summary>技術チェック（14項目）</summary><p class="small">模擬制限の処理を検査します。実際の課金制限や専門家による安全性評価ではありません。</p><button id="test">無料テストを実行</button><p id="testStatus" role="status"></p><ul id="testList"></ul></details><details><summary>未完了の項目</summary><ul><li>実際の契約に対する課金上限</li><li>第三者・専門家による安全性評価</li><li>生成AIによる実際の自由会話</li></ul><p class="small">今回の技術テストに合格しても、これらが完了するわけではありません。</p></details></main><script>'use strict';const $=id=>document.getElementById(id);
+const LIMITS=Object.freeze({monthly:2000,perCall:10,dailyCalls:20});
+function fresh(month,day){return {month,day,spent:0,calls:0,ids:[]};}
+function simulate(s,e,l=LIMITS){
+ if(!s||!e||!Number.isSafeInteger(l.monthly)||l.monthly<0||!Number.isSafeInteger(l.perCall)||l.perCall<1||!Number.isSafeInteger(l.dailyCalls)||l.dailyCalls<1)return {ok:false,reason:'設定不正',state:s};
+ if(e.type!=='mock'||typeof e.id!=='string'||!/^demo-[0-9]+$/.test(e.id)||!Number.isSafeInteger(e.cost)||e.cost<1||e.cost>l.perCall)return {ok:false,reason:'不正な模擬要求',state:s};
+ if(typeof e.month!=='string'||!/^\d{4}-(0[1-9]|1[0-2])$/.test(e.month)||typeof e.day!=='string'||!new RegExp('^'+e.month+'-(0[1-9]|[12][0-9]|3[01])$').test(e.day)||e.day<s.day)return {ok:false,reason:'日付不正',state:s};
+ const date=new Date(e.day+'T00:00:00Z');if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==e.day)return {ok:false,reason:'日付不正',state:s};
+ const n=e.month!==s.month?fresh(e.month,e.day):e.day!==s.day?{...s,day:e.day,calls:0}:s;
+ if(n.ids.includes(e.id))return {ok:false,reason:'重複要求',state:n};
+ if(n.calls>=l.dailyCalls)return {ok:false,reason:'一日回数上限',state:n};
+ if(e.cost>l.monthly-n.spent)return {ok:false,reason:'月額模擬上限',state:n};
+ return {ok:true,reason:'模擬許可（実通信なし）',state:{...n,spent:n.spent+e.cost,calls:n.calls+1,ids:[...n.ids,e.id]}};
+}
+function tests(){
+ const l={monthly:20,perCall:10,dailyCalls:2},m='2026-12',d=m+'-14',s=fresh(m,d),e=(id,cost,day=d,month=m)=>({type:'mock',id:'demo-'+id,cost,day,month});
+ const a=simulate(s,e(1,10),l),b=simulate(a.state,e(2,10),l);
+ return [
+ ['初期使用量ゼロ',s.spent===0&&s.calls===0],
+ ['模擬要求の許可',a.ok&&a.state.spent===10],
+ ['上限ちょうどまで許可',b.ok&&b.state.spent===20],
+ ['一日回数の超過拒否',simulate(b.state,e(3,1),l).reason==='一日回数上限'],
+ ['月額の超過拒否',simulate(b.state,e(3,1,m+'-15'),l).reason==='月額模擬上限'],
+ ['重複要求の拒否',simulate(a.state,e(1,10),l).reason==='重複要求'],
+ ['一件上限の超過拒否',!simulate(s,e(3,11),l).ok],
+ ['負数・小数の拒否',!simulate(s,e(3,-1),l).ok&&!simulate(s,e(3,0.1),l).ok],
+ ['日付を戻す操作の拒否',!simulate(a.state,e(3,1,m+'-13'),l).ok],
+ ['翌日は回数だけリセット',simulate(a.state,e(3,1,m+'-15'),l).state.calls===1&&simulate(a.state,e(3,1,m+'-15'),l).state.spent===11],
+ ['翌月は模擬使用量をリセット',simulate(b.state,e(3,1,'2027-01-01','2027-01'),l).state.spent===1],
+ ['実行要求を拒否',!simulate(s,{...e(3,1),type:'live'},l).ok],
+ ['存在しない日付の拒否',!simulate(s,e(3,1,'2027-02-30','2027-02'),l).ok],
+ ['不正設定の拒否',!simulate(s,e(3,1),{...l,monthly:NaN}).ok]
+ ];}
+
+let state=fresh('2026-12','2026-12-14'),seq=0;
+const limits=()=>({...LIMITS,monthly:Number($('budget').value)});
+function render(msg){$('date').textContent='模擬日付：'+state.day;$('spent').textContent='模擬使用額 '+state.spent.toLocaleString()+' / '+limits().monthly.toLocaleString()+' 円';$('bar').max=limits().monthly;$('bar').value=state.spent;$('calls').textContent='本日の模擬回数 '+state.calls+' / '+limits().dailyCalls+' 回';$('status').textContent=msg;}
+function run(n){let ok=0,last='';for(let i=0;i<n;i++){const r=simulate(state,{type:'mock',id:'demo-'+(++seq),cost:10,month:state.day.slice(0,7),day:state.day},limits());state=r.state;if(r.ok)ok++;last=r.reason;}render('許可 '+ok+' 回・拒否 '+(n-ok)+' 回 ／ 最後の判定：'+last);}
+function advance(month){const d=new Date(state.day+'T00:00:00Z');if(month){d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+1);}else d.setUTCDate(d.getUTCDate()+1);const day=d.toISOString().slice(0,10),m=day.slice(0,7);state=m!==state.month?fresh(m,day):{...state,day,calls:0};render('模擬日付を変更しました。');}
+function reset(){state=fresh('2026-12','2026-12-14');seq=0;render('初期状態。実際の請求は発生しません。');}
+$('request').onclick=()=>run(1);$('burst').onclick=()=>run(21);$('nextDay').onclick=()=>advance(false);$('nextMonth').onclick=()=>advance(true);$('near').onclick=()=>{state={...state,spent:limits().monthly-5,calls:0};render('模擬残額5円。次の10円要求は拒否される想定です。');};$('budget').onchange=reset;$('reset').onclick=reset;$('test').onclick=()=>{const t=tests();$('testList').replaceChildren();for(const [n,ok] of t){const li=document.createElement('li');li.textContent=(ok?'成功：':'失敗：')+n;$('testList').append(li);}$('testStatus').textContent=t.filter(x=>x[1]).length+' / '+t.length+' 成功（模擬技術試験）';};window.addEventListener('pagehide',()=>{reset();$('testStatus').textContent='';$('testList').replaceChildren();});reset();
+</script></body></html>
