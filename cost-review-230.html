@@ -1,0 +1,27 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';connect-src 'none';form-action 'none';base-uri 'none'"><title>ずんだ相談室 v2.3.0 | 費用と利用範囲</title><style>*{box-sizing:border-box}body{margin:0;background:#eaf2e9;color:#233e35;font:16px/1.65 system-ui,sans-serif}main{max-width:600px;margin:auto;padding:16px 12px}h1{font-size:23px}h2{font-size:18px;margin:0 0 8px}section,details{background:#f7faf5;border:1px solid #d6e3d7;border-radius:16px;margin:12px 0;padding:14px}p{margin:8px 0}label{display:block;margin:10px 0 3px}input,select,button{width:100%;font:inherit;min-height:44px;border:1px solid #b9cbbd;border-radius:10px;padding:9px;background:white;color:inherit}button{margin-top:8px;cursor:pointer}button.primary{background:#386c4b;color:white}small,.small{font-size:13px;color:#526960}a{color:#235d44}output{display:block;background:#e4efdf;padding:12px;border-radius:10px;margin-top:12px;white-space:pre-line}summary{font-weight:600;cursor:pointer}ul{padding-left:22px}progress{width:100%;accent-color:#386c4b}</style></head><body><main><a href="./index.html?v=230">← 相談室に戻る</a><h1>🌱 費用と利用範囲</h1><small>Ver.2.3.0 / 無料・手動確認</small><section><h2>現在の利用範囲</h2><ul><li>無料：定型ガイド・学習や日常の整理・既存のずんだもん音声・端末読み上げ（端末による通信等は別）。</li><li>停止方針を維持：生成AIの自由会話・新規の有料音声生成。この画面から実行できません。</li><li>医療・診断・緊急支援の代替ではありません。</li></ul><p class="small">契約やサーバーの現在の状態を取得しているわけではありません。</p></section><section><h2>今月の費用確認</h2><p>サービス提供元の請求画面で確認した当月の金額を、円に換算して入力してください。税・為替・未反映の利用額も考慮し、同じ費用を二重計上しないでください。</p><label for="month">対象月</label><input type="month" id="month"><label for="budget">月額目標</label><select id="budget"><option value="1000">1,000円</option><option value="2000" selected>2,000円</option><option value="3000">3,000円</option></select><label for="actual">確認済みの請求額（円・整数）</label><input id="actual" inputmode="numeric" maxlength="8" placeholder="例：500"><label for="pending">未反映・今後の費用見込み（円・整数）</label><input id="pending" inputmode="numeric" maxlength="8" placeholder="確認してなければ空欄"><p class="small">費用がないと確認できた場合のみ0を入力。入力は保存されません。</p><output id="result" role="status" aria-live="polite"></output><progress id="bar" max="2000" value="0" hidden></progress><button id="reset">入力を消去</button><p class="small">手入力による目安です。請求額の自動取得、課金停止、サーバー側の上限設定は行いません。80%は注意の目安であり、上限未満でも利用を許可するものではありません。</p></section><section><h2>有料利用を再開する前に</h2><ul><li>提供元の実際の料金・支払い条件・請求額を確認する。</li><li>サーバー側で認証、回数・金額の制限、重複・同時要求への対策を確認する。</li><li>利用範囲、個人情報の取扱い、安全対策を確認する。</li></ul><p>今回は有料APIに接続しません。過去の模擬試験は<a href="./limits-review-140.html">こちら</a>。</p></section><details open><summary>無料技術テスト（10項目）</summary><button class="primary" id="test">無料テストを実行</button><p id="testStatus" role="status"></p><ul id="testList"></ul></details></main><script>'use strict';const $=id=>document.getElementById(id);
+function calculate(budget, actual, pending) {
+  if(![1000,2000,3000].includes(budget)) return null;
+  const values=[actual,pending].map(v=>typeof v==="string"&&/^\d{1,8}$/.test(v.trim())?Number(v.trim()):NaN);
+  if(values.some(v=>!Number.isSafeInteger(v)||v<0))return null;
+  const total=values[0]+values[1],balance=budget-total;
+  return {total,balance,level:balance<=0?"stop":total>=budget*0.8?"warn":"within"};
+}
+function checks(){
+  return [
+  ["初期額ゼロ",calculate(2000,"0","0").balance===2000],
+  ["実績と未反映見込みを合算",calculate(2000,"300","200").total===500],
+  ["残額の計算",calculate(1000,"500","100").balance===400],
+  ["80%到達時の注意",calculate(1000,"800","0").level==="warn"],
+  ["上限到達",calculate(1000,"900","100").level==="stop"],
+  ["上限超過",calculate(1000,"1200","0").balance===-200],
+  ["空欄は未確認扱い",calculate(2000,"","0")===null],
+  ["負数を拒否",calculate(2000,"-1","0")===null],
+  ["小数を拒否",calculate(2000,"0.5","0")===null],
+  ["不正予算を拒否",calculate(0,"0","0")===null]
+  ];
+}
+const fmt=n=>n.toLocaleString('ja-JP')+'円';
+function render(){const budget=Number($('budget').value),r=calculate(budget,$('actual').value,$('pending').value),bar=$('bar');if(!/^\d{4}-(0[1-9]|1[0-2])$/.test($('month').value)||!r){$('result').textContent='未確認：対象月と両方の金額を確認して入力してください。';bar.hidden=true;bar.value=0;return;}bar.hidden=false;bar.max=budget;bar.value=Math.min(r.total,budget);$('result').textContent='合計見込み：'+fmt(r.total)+'\n'+(r.balance<0?'超過見込み：'+fmt(-r.balance):'残り目安：'+fmt(r.balance))+'\n'+({within:'入力上は目標未満',warn:'注意：目標の80%以上',stop:'目標到達・超過：有料利用を増やさず、契約画面を確認してください。'}[r.level]);}
+function reset(){const d=new Date();$('month').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');$('budget').value='2000';$('actual').value='';$('pending').value='';render();}
+for(const id of ['month','budget','actual','pending']){$(id).addEventListener('input',render);$(id).addEventListener('change',render);}
+$('reset').onclick=reset;$('test').onclick=()=>{const t=checks();$('testList').replaceChildren();for(const [n,ok] of t){const li=document.createElement('li');li.textContent=(ok?'成功：':'失敗：')+n;$('testList').append(li);}$('testStatus').textContent=t.filter(x=>x[1]).length+' / '+t.length+' 成功（計算ロジックのみ）';};window.addEventListener('pagehide',()=>{reset();$('testList').replaceChildren();$('testStatus').textContent='';});reset();</script></body></html>
