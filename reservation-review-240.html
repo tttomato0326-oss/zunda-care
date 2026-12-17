@@ -1,0 +1,59 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';connect-src 'none';form-action 'none';base-uri 'none'"><title>ずんだ相談室 v2.4.0 | 予算確保の試作</title><style>*{box-sizing:border-box}body{margin:0;background:#eaf2e9;color:#233e35;font:16px/1.65 system-ui,sans-serif}main{max-width:600px;margin:auto;padding:16px 12px}h1{font-size:23px}h2{font-size:18px;margin:0 0 8px}section,details{background:#f7faf5;border:1px solid #d6e3d7;border-radius:16px;margin:12px 0;padding:14px}p{margin:8px 0}label{display:block;margin:10px 0 3px}button,select{width:100%;font:inherit;min-height:44px;border:1px solid #b9cbbd;border-radius:10px;padding:9px;background:white;color:inherit;margin:4px 0}button.primary{background:#386c4b;color:white}button:disabled{opacity:.5}small,.small{font-size:13px;color:#526960}a{color:#235d44}output{display:block;background:#e4efdf;padding:12px;border-radius:10px;white-space:pre-line}summary{font-weight:600;cursor:pointer}ul{padding-left:22px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}</style></head><body><main><a href="./index.html?v=240">← 相談室に戻る</a><h1>🌱 予算確保と重複防止</h1><small>Ver.2.4.0 / 端末内の模擬試作・無料</small><section><h2>課金前の予算確保モデル</h2><p>実際の費用ではなく、固定の模擬金額で「最大見込み額の確保 → 確定 → 差額解放」を確認します。費用が不明な場合は確保したまま新規要求を停止します。</p><p class="small">ブラウザ1画面内の直列化モデルです。本番Worker、複数端末、実際の課金制限は未接続・未検証。生成AI・有料音声は呼び出しません。個人情報を入力しないでください。</p><label for="limit">仮想月額上限（変更すると試験を初期化）</label><select id="limit"><option value="1000" selected>1,000円</option><option value="2000">2,000円</option><option value="3000">3,000円</option></select><output id="balance" aria-live="polite"></output><div class="grid"><button id="one" class="primary">600円を仮確保</button><button id="parallel">600円×2 同時要求</button><button id="duplicate">同じIDを再送</button><button id="settle">250円で確定</button><button id="unknown">費用不明を再現</button><button id="reset">試験を初期化</button></div><p id="status" role="status"></p><p class="small">確定・費用不明は最後に成功した仮確保に適用します。試験を初期化しても本番の予算や停止設定には影響しません。</p></section><section><h2>本番化前に残る確認</h2><p>永続ストレージ上の原子的な予約、月境界、サーバー認証、実単価に基づく最大費用、請求照合、障害時の管理者対応、安全性とプライバシー評価。いずれもこの試作の合格だけでは完了しません。</p><p><a href="./cost-review-230.html">実際の費用の手動確認（Ver.2.3.0）</a></p><p><a href="./release-0930.html">既存の認証付きサーバー状態確認（別画面）</a></p></section><details open><summary>無料技術テスト（12項目）</summary><button class="primary" id="test">無料テストを実行</button><p id="testStatus" role="status"></p><ul id="testList"></ul></details></main><script>'use strict';const $=id=>document.getElementById(id);
+function makeLedger(limit=2000){
+  if(![1000,2000,3000].includes(limit))throw Error("invalid limit");
+  let rows=new Map(),tail=Promise.resolve(),spent=0,held=0,locked=false;
+  function serial(fn){const p=tail.then(fn);tail=p.then(()=>{},()=>{});return p;}
+  function reserve(id,max){
+    return serial(()=>{
+      if(locked)return {ok:false,reason:"locked"};
+      if(typeof id!=="string"||!/^test-[0-9]{1,6}$/.test(id)||!Number.isSafeInteger(max)||max<=0||max>limit)return {ok:false,reason:"invalid"};
+      if(rows.has(id))return {ok:false,reason:"duplicate"};
+      if(max>limit-spent-held)return {ok:false,reason:"budget"};
+      rows.set(id,{max,status:"held"});held+=max;
+      return {ok:true,simulation:true,providerCalls:0};
+    });
+  }
+  function settle(id,outcome,actual){
+    return serial(()=>{
+      const r=rows.get(id);
+      if(!r||r.status!=="held")return {ok:false,reason:"not_pending"};
+      if(outcome==="unknown"){r.status="unknown";locked=true;return {ok:false,reason:"unknown"};}
+      if(outcome!=="confirmed"||!Number.isSafeInteger(actual)||actual<0||actual>r.max){r.status="unknown";locked=true;return {ok:false,reason:"invalid_cost"};}
+      held-=r.max;spent+=actual;r.status="settled";
+      return {ok:true};
+    });
+  }
+  return {reserve,settle,snapshot:()=>({limit,spent,held,remaining:limit-spent-held,locked,providerCalls:0})};
+}
+async function checks(){
+  const test=async(name,fn)=>{try{return [name,Boolean(await fn())];}catch{return [name,false];}};
+  return Promise.all([
+  test("初期残額",()=>makeLedger(1000).snapshot().remaining===1000),
+  test("先に最大見込み額を確保",async()=>{const l=makeLedger(1000);return (await l.reserve("test-1",600)).ok&&l.snapshot().held===600&&l.snapshot().remaining===400;}),
+  test("上限ちょうどまで許可",async()=>{const l=makeLedger(1000);return (await l.reserve("test-1",1000)).ok&&l.snapshot().remaining===0;}),
+  test("予算超過を拒否",async()=>{const l=makeLedger(1000);await l.reserve("test-1",600);return (await l.reserve("test-2",401)).reason==="budget";}),
+  test("同時要求でも超過しない（直列化モデル）",async()=>{const l=makeLedger(1000);const r=await Promise.all([l.reserve("test-1",600),l.reserve("test-2",600)]);return r.filter(x=>x.ok).length===1&&l.snapshot().held===600;}),
+  test("同一IDの同時要求を重複計上しない",async()=>{const l=makeLedger(1000);const r=await Promise.all([l.reserve("test-1",400),l.reserve("test-1",400)]);return r.filter(x=>x.ok).length===1&&l.snapshot().held===400;}),
+  test("確定後に差額を解放",async()=>{const l=makeLedger(1000);await l.reserve("test-1",600);await l.settle("test-1","confirmed",250);const s=l.snapshot();return s.held===0&&s.spent===250&&s.remaining===750;}),
+  test("二重確定を拒否",async()=>{const l=makeLedger(1000);await l.reserve("test-1",600);await l.settle("test-1","confirmed",250);return !(await l.settle("test-1","confirmed",250)).ok&&l.snapshot().spent===250;}),
+  test("費用不明時は確保額を保持",async()=>{const l=makeLedger(1000);await l.reserve("test-1",600);await l.settle("test-1","unknown");return l.snapshot().held===600&&l.snapshot().locked;}),
+  test("費用不明後の新規要求を停止",async()=>{const l=makeLedger(1000);await l.reserve("test-1",600);await l.settle("test-1","unknown");return (await l.reserve("test-2",100)).reason==="locked";}),
+  test("上振れ・不正な確定額で停止",async()=>{const l=makeLedger(1000);await l.reserve("test-1",600);return !(await l.settle("test-1","confirmed",700)).ok&&l.snapshot().locked&&l.snapshot().held===600;}),
+  test("不正な金額・IDの拒否と外部呼び出しゼロ",async()=>{const l=makeLedger(1000);const r=await Promise.all([l.reserve("test-1",-1),l.reserve("test-2",0.5),l.reserve("bad",1)]);return r.every(x=>!x.ok)&&l.snapshot().providerCalls===0&&l.snapshot().remaining===1000;})
+  ]);
+}
+let ledger,seq,last,busy=false,generation=0;const controls=['one','parallel','duplicate','settle','unknown','reset','limit'];
+const fmt=n=>n.toLocaleString('ja-JP')+'円';
+function render(){const s=ledger.snapshot();$('balance').textContent='確定済み：'+fmt(s.spent)+'\n仮確保中：'+fmt(s.held)+'\n残り：'+fmt(s.remaining)+'\n状態：'+(s.locked?'停止（費用不明）':'模擬試験中')+'\n有料API呼び出し：0回';}
+function reset(){generation++;ledger=makeLedger(Number($('limit').value));seq=0;last=null;busy=false;for(const id of controls)$(id).disabled=false;render();$('status').textContent='初期状態（実際の請求なし）';}
+function id(){return 'test-'+(++seq);}
+function label(r){return r.ok?'成功':({locked:'停止中',invalid:'不正入力',duplicate:'重複要求',budget:'予算不足',unknown:'費用不明のため停止',not_pending:'確定待ちなし',invalid_cost:'確定額不正のため停止'}[r.reason]||'拒否');}
+async function action(fn){if(busy)return;busy=true;const n=generation;for(const id of controls)$(id).disabled=true;try{const msg=await fn();if(n===generation){$('status').textContent=msg;render();}}catch{if(n===generation)$('status').textContent='試験エラー。初期化してください。';}finally{if(n===generation){busy=false;for(const id of controls)$(id).disabled=false;}}}
+$('one').onclick=()=>action(async()=>{const k=id(),r=await ledger.reserve(k,600);if(r.ok)last=k;return label(r);});
+$('parallel').onclick=()=>action(async()=>{const keys=[id(),id()];const rs=await Promise.all(keys.map(k=>ledger.reserve(k,600)));rs.forEach((r,i)=>{if(r.ok)last=keys[i];});return rs.map(label).join(' / ');});
+$('duplicate').onclick=()=>action(async()=>last?label(await ledger.reserve(last,600)):'先に仮確保してください。');
+$('settle').onclick=()=>action(async()=>last?label(await ledger.settle(last,'confirmed',250)):'先に仮確保してください。');
+$('unknown').onclick=()=>action(async()=>last?label(await ledger.settle(last,'unknown')):'先に仮確保してください。');
+$('reset').onclick=reset;$('limit').onchange=reset;
+$('test').onclick=async()=>{const n=generation;$('test').disabled=true;try{const t=await checks();if(n!==generation)return;$('testList').replaceChildren();for(const [name,ok] of t){const li=document.createElement('li');li.textContent=(ok?'成功：':'失敗：')+name;$('testList').append(li);}$('testStatus').textContent=t.filter(x=>x[1]).length+' / '+t.length+' 成功（端末内モデル）';}finally{$('test').disabled=false;}};
+window.addEventListener('pagehide',()=>{$('limit').value='1000';reset();$('testList').replaceChildren();$('testStatus').textContent='';});reset();</script></body></html>
