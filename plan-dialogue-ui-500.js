@@ -22,7 +22,7 @@ function playAudio(){
  if(!p.canRead($('audioConsent').checked,document.hidden,voice,str)||utterance)return;
  stopAudio('再生準備中…');const current=serial;
  try{
- const u=new SpeechSynthesisUtterance(str);utterance=u;u.lang=voice.lang;u.voice=voice;u.rate=0.95;
+ const u=new SpeechSynthesisUtterance(str);utterance=u;u.lang=voice.lang;u.voice=voice;u.rate=[0.85,0.95,1.1].includes(Number($('audioRate').value))?Number($('audioRate').value):0.95;
  const finish=message=>{if(serial===current)stopAudio(message);};
  u.onstart=()=>{if(serial!==current)return;clearTimeout(timer);$('audioStatus').textContent='読み上げ中…';timer=setTimeout(()=>finish('読み上げを停止しました（時間切れ）。'),90000);};
  u.onend=()=>finish('読み上げ終了');u.onerror=()=>finish('読み上げに失敗しました。再生を停止しました。');
@@ -43,7 +43,7 @@ function render(message){
  $('changeStatus').textContent=message||'';$('chooseStatus').textContent='';updatePlay();
 }
 function clearResult(){
- state=null;result=null;stopAudio('読み上げ許可なし');$('audioConsent').checked=false;$('result').hidden=true;$('resultTitle').textContent='整理結果';for(const id of ['context','plans','followups'])$(id).replaceChildren();for(const id of ['lead','advice','changeStatus'])$(id).textContent='';updatePlay();
+ state=null;result=null;stopAudio('読み上げ許可なし');$('audioConsent').checked=false;$('audioRate').value='0.95';$('result').hidden=true;$('resultTitle').textContent='整理結果';for(const id of ['context','plans','followups'])$(id).replaceChildren();for(const id of ['lead','advice','changeStatus'])$(id).textContent='';updatePlay();
 }
 function clearAll(message='選択と結果を消去しました。'){
  clearResult();$('primary').value='math';fillSecondary();$('minutes').value='30';$('mode').value='plan';$('restFirst').checked=false;$('chooseStatus').textContent=message;
@@ -55,6 +55,7 @@ $('primary').onchange=()=>{const previous=$('secondary').value;fillSecondary(pre
 for(const id of ['secondary','minutes','mode','restFirst'])$(id).onchange=chooseChanged;
 $('start').onclick=()=>{const input={primary:$('primary').value,secondary:$('secondary').value,minutes:Number($('minutes').value),mode:$('mode').value,restFirst:$('restFirst').checked};const s=p.start(input);if(!s){clearResult();$('chooseStatus').textContent='選択内容を確認してください。';return;}state=s;render('新しい条件で整理しました。');$('resultTitle').focus();};
 $('clear').onclick=()=>clearAll();$('audioConsent').onchange=()=>{if(!$('audioConsent').checked){stopAudio('読み上げ許可なし');return;}$('audioStatus').textContent=availableVoice()?'手動で読み上げできます。':'端末内の日本語音声が見つかりません。文章表示を利用できます。';updatePlay();};
+$('audioRate').onchange=()=>stopAudio($('audioConsent').checked?'速度を変更しました。手動で読み上げできます。':'読み上げ許可なし');
 $('play').onclick=playAudio;$('stop').onclick=()=>stopAudio();try{if('speechSynthesis'in window)speechSynthesis.addEventListener('voiceschanged',()=>{if($('audioConsent').checked&&!utterance)$('audioStatus').textContent=availableVoice()?'手動で読み上げできます。':'端末内の日本語音声が見つかりません。';updatePlay();});}catch{}
 $('runTests').onclick=()=>{const checks=p.selfTests();$('testList').replaceChildren();for(const [name,ok] of checks)$('testList').append(el('li','',(ok?'成功：':'失敗：')+name));$('testStatus').textContent=checks.filter(x=>x[1]).length+'/'+checks.length+' 成功（端末内の技術確認／有料AI・音声API呼び出し0回）';};
 function leave(){clearAll('画面を離れたため選択・結果・音声許可を消去しました。');$('testStatus').textContent='';$('testList').replaceChildren();}
