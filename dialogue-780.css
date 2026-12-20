@@ -1,0 +1,16 @@
+textarea{display:block;width:100%;padding:12px;min-height:80px;border:1px solid #a8c3ac;background:#fff;color:inherit;border-radius:10px;resize:vertical;font:inherit;overflow-wrap:anywhere}
+.thread-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.thread-head h2{margin:0}.turn{border-bottom:1px solid #d4ded3;padding-bottom:13px;margin-bottom:9px}
+.turn .choice{white-space:pre-wrap;overflow-wrap:anywhere}
+.turn-actions{display:flex;gap:7px;flex-wrap:wrap;margin:3px 0}
+.turn-actions button{min-height:44px;font-size:.85rem;padding:8px 10px}
+.turn .memo{align-self:flex-end;max-width:96%;padding:9px 12px;background:#f1f4f0;border-radius:12px;border:1px dashed #b5c5b6;white-space:pre-wrap;overflow-wrap:anywhere}
+.turn .reply{white-space:pre-wrap;overflow-wrap:anywhere}
+.intro p{white-space:pre-wrap}
+#length{text-align:right;margin:3px 0}
+html[data-display-contrast="high"] .turn .memo{background:#fff;color:#111b15;border-color:#526b59}
+.saved-topic{border:1px solid #b4c7b8;border-radius:12px;padding:12px;margin:10px 0}
+.saved-topic p{margin:0 0 8px;overflow-wrap:anywhere}
+.saved-topic button{margin:4px 8px 0 0}
+#cloudAudio{width:100%;margin:12px 0}
+#cloudCode{width:100%;box-sizing:border-box;padding:12px;border:1px solid #abc3b0;border-radius:12px;background:var(--field,#fff);color:inherit;font:inherit}

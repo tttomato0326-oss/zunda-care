@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="app-version" content="7.8.0-preview"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';media-src data: blob:;connect-src https://zunda-care-api.tttomato0326.workers.dev;form-action 'none';base-uri 'none'">
+<title>ずんだ相談室 | 会話と音声</title>
+<link rel="stylesheet" href="./home-700.css"><link rel="stylesheet" href="./context-dialogue-710.css"><link rel="stylesheet" href="./dialogue-780.css"><link rel="stylesheet" href="./display-350.css">
+<script src="./display-350.js"></script><script defer src="./context-dialogue-710.js?v=720"></script><script defer src="./dialogue-750.js"></script><script defer src="./dialogue-voice-750.js"></script><script defer src="./dialogue-memory-760.js"></script><script defer src="./voice-catalog-780.js"></script><script defer src="./voice-app-780.js"></script><script defer src="./dialogue-ui-780.js"></script>
+</head><body><main>
+<header class="header"><a href="./app-700.html">← 利用ホーム</a><small>Ver.7.8.0 統合プレビュー</small></header>
+<h1>会話と音声</h1>
+<p class="muted">話したいことをメモし、話題と返答の希望を選べます。よく使う話題と返答の希望を、自分で保存して次回も選べます。自由な生成AI会話は未接続で、返答は選択式のガイドです。</p>
+<p><a href="./index.html?v=360#human-support">信頼できる人への相談案内</a></p>
+<section class="panel intro"><h2>話したいことを整理する</h2><p id="introText"></p><div class="actions"><button id="playIntro" type="button">ずんだもんの収録済み案内を聞く</button><button id="stopIntro" type="button">停止</button></div></section>
+<section class="panel" aria-labelledby="memoryTitle">
+<h2 id="memoryTitle">保存した話題から続ける</h2>
+<p class="muted">保存したい話題と返答方法だけを、端末内に記録します。初期状態は保存なし。自由入力、相談内容、具体的な状況、返答文章、音声許可は保存しません。端末を共有する人にも見える場合があります。</p>
+<div id="savedTopics" aria-label="保存した話題"></div>
+<p id="savedEmpty">保存した話題はありません。</p>
+<button id="eraseSaved" type="button">保存した話題をすべて削除</button>
+<p id="savedStatus" role="status" aria-live="polite"></p>
+</section>
+<section class="panel" aria-labelledby="chooseTitle">
+<h2 id="chooseTitle">今回の話題</h2>
+<label for="topic">話題</label><select id="topic"></select>
+<label for="situation">今の状況</label><select id="situation"></select>
+<label for="mode">どんな返答を見たい？</label><select id="mode"></select>
+<label for="memo">自分の言葉で書き留める（任意）</label>
+<textarea id="memo" rows="3" maxlength="500" autocomplete="off" placeholder="出来事や覚えておきたいこと。個人情報・診療情報は入れないでください。"></textarea>
+<p class="muted">メモはこの画面内の記録のみです。返答は選択した話題と希望に基づき、メモは読み上げ・外部送信しません。</p>
+<p id="length" class="muted" aria-live="off">0 / 500</p>
+<div class="actions"><button id="send" type="button" class="primary">この話題で返答を見る</button><button id="clear" type="button">会話を消去</button><button id="saveTopic" type="button">この話題と返答方法を端末に保存</button></div>
+<p id="status" role="status" aria-live="polite"></p>
+</section>
+<section class="panel" id="conversation" aria-labelledby="conversationTitle" hidden>
+<div class="thread-head"><h2 id="conversationTitle" tabindex="-1">この画面の会話</h2><small id="historyCount"></small></div>
+<p id="context" class="context"></p>
+<div id="thread" aria-label="話題・メモ・返答の履歴"></div>
+<button id="finish" type="button">ここで終わる・消去</button>
+</section>
+<section class="panel" aria-labelledby="voiceTitle">
+<h2 id="voiceTitle">音声</h2>
+<p>収録済みの返答は VOICEVOX:ずんだもん で再生できます。その他の返答は、許可した場合のみ端末内の日本語音声で再生します。新規音声合成は下の接続状態から確認できます。</p>
+<label class="check"><input type="checkbox" id="deviceConsent">端末内の日本語音声を許可する</label>
+<label for="rate">読み上げ速度</label><select id="rate"><option value="0.85">ゆっくり</option><option value="0.95" selected>標準</option><option value="1.1">少し速く</option></select>
+<div class="actions"><button id="play" type="button" disabled>最新の返答を聞く</button><button id="stop" type="button">停止</button></div>
+<p id="voiceStatus" role="status" aria-live="polite">未再生</p>
+<hr>
+<h3>ずんだもんの新規音声合成</h3>
+<p>一般的な学習・趣味等の決められた16種類の返答が対象です。相談メモや自由入力は送信しません。音声合成にはさくらのAI Engineを利用し、契約によって費用が発生する場合があります。</p>
+<p id="cloudAvailability" class="muted"></p>
+<button id="cloudCheck" type="button">新規音声合成の接続状態を確認</button>
+<p id="cloudStatus" role="status" aria-live="polite"></p>
+<label class="check"><input type="checkbox" id="cloudConsent">対象の固定返答を音声サービスに送信することを許可する</label>
+<label for="cloudCode">管理者から提供された音声利用専用コード（APIキーは入力しない）</label>
+<input id="cloudCode" type="password" autocomplete="off" maxlength="64" autocapitalize="off" spellcheck="false">
+<div class="actions"><button id="cloudGenerate" type="button" disabled>ずんだもん音声を準備</button><button id="cloudStop" type="button">新規音声を停止・消去</button></div>
+<audio id="cloudAudio" controls preload="none" hidden aria-label="新規生成したずんだもん音声"></audio>
+<p class="muted">準備後に再生ボタンを押してください。新規音声・許可・利用コードは画面を離れると消去します。</p>
+</section>
+<section class="panel"><h2>他の機能</h2><div class="settings"><a href="./index.html?v=360#guideStart">従来の文章・音声ガイド</a><a href="./plan-dialogue-500.html">予定の整理</a><a href="./index.html?v=360#human-support">人への相談案内</a><a href="./app-700.html">利用ホーム</a></div><p class="muted">この画面の会話・メモ・音声許可・音声利用コードは、画面を離れると消去します。明示的に保存した話題と返答方法だけは次回も使えます。会話内容の長期記憶、医療・緊急対応は提供しません。</p></section>
+</main></body></html>
