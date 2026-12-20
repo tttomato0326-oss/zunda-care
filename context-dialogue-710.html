@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="app-version" content="7.1.0-preview">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';connect-src 'none';form-action 'none';base-uri 'none'">
+<title>ずんだ相談室 | 話題を引き継ぐ会話画面</title>
+<link rel="stylesheet" href="./home-700.css"><link rel="stylesheet" href="./context-dialogue-710.css"><link rel="stylesheet" href="./display-350.css">
+<script src="./display-350.js"></script><script defer src="./context-dialogue-710.js"></script><script defer src="./context-dialogue-ui-710.js"></script>
+</head><body><main>
+<header class="header"><a href="./app-700.html">← 利用ホーム</a><small>Ver.7.1.0 統合プレビュー</small></header>
+<h1>話題を引き継いで整理する</h1>
+<p class="muted">受験、勉強、日常の話題を選んで、返答の方向を切り替えられる選択式の会話です。生成AIによる自由会話ではありません。</p>
+<section class="panel" aria-labelledby="topicTitle">
+<h2 id="topicTitle">何について話す？</h2>
+<label for="topic">話題</label><select id="topic"></select>
+<label for="situation">今の状況</label><select id="situation"></select>
+<label for="mode">最初に見たい返答</label><select id="mode"></select>
+<div class="actions"><button id="start" type="button" class="primary">始める</button><button id="clear" type="button">すべて消去</button></div>
+<p id="status" role="status" aria-live="polite"></p>
+</section>
+<section class="panel" id="conversation" aria-labelledby="conversationTitle" hidden>
+<h2 id="conversationTitle" tabindex="-1">会話</h2>
+<p id="context" class="context" aria-label="現在の話題"></p>
+<div id="thread" aria-label="これまでの選択と返答"></div>
+<h2 class="follow">続けるなら</h2>
+<div id="choices" class="choices"></div>
+<button id="finish" type="button">ここで終わる</button>
+</section>
+<section class="panel" aria-labelledby="voiceTitle">
+<h2 id="voiceTitle">音声</h2>
+<p class="muted">今の返答を端末内の日本語音声で手動再生できます。収録済みのずんだもん音声とは別の機能です。</p>
+<label class="check"><input type="checkbox" id="consent">端末内音声の読み上げを許可</label>
+<div class="actions"><button id="play" type="button" disabled>最新の返答を読む</button><button id="stop" type="button">停止</button></div>
+<p id="voiceStatus" role="status" aria-live="polite">許可なし</p>
+<a href="./index.html?v=360#audioSettings">既存のずんだもん音声設定</a>
+</section>
+<section class="panel"><h2>別の方法で整理する</h2><div class="settings"><a href="./reflection-450.html">自分の言葉でメモ</a><a href="./plan-dialogue-500.html">予定を考える</a><a href="./index.html?v=360#human-support">人への相談案内</a><a href="./app-700.html">利用ホームへ</a></div><p class="muted">選んだ話題・返答・音声許可は保存せず、画面を離れると消去します。医療や緊急時の支援は提供しません。</p></section>
+</main></body></html>

@@ -1,0 +1,20 @@
+label:not(.check){display:block;font-weight:650;margin-top:12px}
+select{display:block;width:100%;font:inherit;min-height:46px;border:1px solid #a8c3ac;border-radius:10px;padding:8px 12px;background:white;color:inherit}
+select:focus-visible,input:focus-visible{outline:3px solid #34774b;outline-offset:3px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+button.primary{background:#32704d;color:#fff;border-color:#32704d}
+.context{background:#e3efe1;border-radius:10px;padding:8px 12px;margin:0 0 16px;font-weight:650;overflow-wrap:anywhere}
+#thread{display:flex;flex-direction:column;gap:9px}
+.turn{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.turn .choice{align-self:flex-end;max-width:90%;padding:8px 13px;background:#dfeee8;border:1px solid #c3dbce;border-radius:14px 14px 3px 14px}
+.turn .reply{max-width:96%;padding:12px 14px;background:#fff;border:1px solid #cadbcb;border-radius:14px 14px 14px 3px}
+.turn p{margin:0;white-space:pre-wrap}
+.follow{margin-top:22px}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.choices button{text-align:left;overflow-wrap:anywhere;font-size:.95rem}
+.check{display:flex;align-items:center;gap:9px;min-height:44px}
+.check input{width:20px;height:20px}
+#status:empty{display:none}
+[hidden]{display:none!important}
+html[data-display-contrast="high"] :is(.turn .choice,.turn .reply,.context){border:1px solid #526b59;color:#111b15;background:#fff}
+@media(max-width:360px){.choices{grid-template-columns:1fr}}
