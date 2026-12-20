@@ -1,16 +1,16 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#e7efe6"><meta name="referrer" content="no-referrer"><meta name="app-version" content="8.2.0-preview"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';img-src 'self';media-src blob:;connect-src https://zunda-care-api.tttomato0326.workers.dev;manifest-src 'self';form-action 'none';base-uri 'none'">
-<title>ずんだ相談室 | AI学習チャット</title><link rel="manifest" href="./manifest-820.webmanifest"><link rel="apple-touch-icon" href="./icon.png"><link rel="stylesheet" href="./cloud-chat-820.css"><script defer src="./cloud-chat-820.js"></script></head>
+<title>ずんだ相談室 | AI学習チャット</title><link rel="manifest" href="./manifest-820.webmanifest"><link rel="apple-touch-icon" href="./icon.png"><link rel="stylesheet" href="./cloud-chat-820.css"><script defer src="./cloud-chat-820.js?v=820safety1"></script></head>
 <body><main class="app">
-<header><a class="back" href="./app-700.html" aria-label="ホームへ戻る">‹</a><div class="avatar"><img src="./icon.png" width="48" height="48" alt=""></div><div class="heading"><h1>ずんだ学習チャット</h1><p>Ver.8.2.0 · AI学習プレビュー</p></div><button id="theme" aria-label="配色を切り替える">配色</button></header>
+<header><a class="back" href="./app-700.html" aria-label="ホームへ戻る">‹</a><div class="avatar"><img src="./icon.png" width="48" height="48" alt=""></div><div class="heading"><h1>ずんだ学習チャット</h1><p>Ver.8.2.0 · 安全性確認版</p></div><button id="theme" aria-label="配色を切り替える">配色</button></header>
 <section class="connection">
 <div class="status-line"><span id="statusDot" aria-hidden="true"></span><p id="connectionStatus" role="status">接続状況は未確認です</p><button id="check">接続確認</button></div>
 <details open id="accessPanel"><summary>利用開始・プライバシー</summary>
 <p>管理者が安全性・契約・料金を確認し、設定した場合にだけ利用できます。対応範囲は学校の学習と一般知識です。AIの回答は間違うことがあります。</p>
 <label for="access">アプリ利用専用コード</label><input id="access" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" placeholder="管理者から発行されるコード">
 <label class="check"><input id="consent" type="checkbox">個人情報を含まない学習の質問をOpenAIに送信することを許可する</label>
-<div class="budgetline"><button id="budget" disabled>予約予算を確認</button><span id="budgetStatus" role="status">予約額は実際の請求額とは異なります。</span></div><p class="muted">質問、直前の確認済み回答が外部サービスに送信されます。このアプリでは会話を保存しませんが、外部サービスのデータ取扱いは契約条件に従います。氏名・住所・個人的な悩み・症状・秘密の情報は入力しないでください。</p>
+<div class="budgetline"><button id="budget" disabled>予約予算を確認</button><span id="budgetStatus" role="status">予約額は実際の請求額とは異なります。</span></div><p class="muted">質問、直前の確認済み回答が外部サービスに送信されます。このアプリでは会話を保存しませんが、外部サービスのデータ取扱いは契約条件に従います。氏名・住所・個人的な悩み・症状・秘密の情報は入力しないでください。一部の明らかな個人情報は送信前に検出しますが、すべてを判別できるわけではありません。</p>
 </details></section>
 <section class="controls" aria-label="学習設定">
 <label>教科<select id="subject"><option value="math">数学</option><option value="english">英語</option><option value="physics">物理</option><option value="chemistry">化学</option><option value="general">一般知識</option></select></label>
@@ -29,5 +29,5 @@
 <p class="muted">音声の自動再生・音量・バックグラウンド再生はiOSや端末の制限に従います。利用可能なスタイルは管理者が確認したものだけを表示します。</p></details>
 <div class="audio-actions"><button id="generateVoice" disabled>最新の回答の音声を作る</button><button id="stop">停止</button></div><audio id="player" controls hidden preload="none" aria-label="生成されたずんだもん音声"></audio><p id="playStatus" role="status" class="muted"></p></section>
 <section class="composer"><label for="question" class="sr">学習の質問を入力</label><div class="input-row"><textarea id="question" rows="2" maxlength="240" placeholder="例：関係代名詞の使い方を教えて"></textarea><button id="send" disabled>送信</button></div><div class="meta"><span id="count">0 / 240</span><span>文章・音声合計の月額予約上限 3,000円</span><button id="clear">会話を消去</button></div><p id="status" role="status"></p></section>
-<footer><p>AIは学習支援用です。日常のつらさや健康・安全に関わることは、信頼できる大人や専門家にも相談してください。問題のある回答は消去し、管理者に報告できます。</p><a href="./index.html?v=360#human-support">人に相談する案内</a> · <a href="./app-700.html">ホーム</a></footer>
+<footer><p>AIは学習支援用です。日常のつらさや健康・安全に関わることは、信頼できる大人や専門家にも相談してください。問題のある回答は信頼できる大人や契約管理者に直接伝えてください。</p><button id="report" type="button">問題のある回答を消去・相談</button><p id="reportHelp" hidden role="status">この操作は外部に報告を送信しません。管理者に、個人情報を含まない範囲でどんな問題があったか伝えてください。危険を感じる場合はAIへの入力を続けず、人に相談してください。</p><a href="./index.html?v=360#human-support">人に相談する案内</a> · <a href="./app-700.html">ホーム</a></footer>
 </main></body></html>
