@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="app-version" content="7.2.0-preview"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';connect-src 'none';form-action 'none';base-uri 'none'">
+<title>ずんだ相談室 | 返答の品質比較</title>
+<link rel="stylesheet" href="./home-700.css"><link rel="stylesheet" href="./answer-quality-720.css"><link rel="stylesheet" href="./display-350.css">
+<script src="./display-350.js"></script><script defer src="./answer-quality-720.js"></script><script defer src="./answer-quality-ui-720.js"></script>
+</head><body><main>
+<header class="header"><a href="./developer-360.html">← 開発者ダッシュボード</a><small>Ver.7.2.0 開発者向け</small></header>
+<h1>返答の品質比較</h1>
+<p class="muted">架空の8場面について、既存返答とこの開発チャットのChatGPTが作成した改善例を確認できます。改善例はアプリのAPIから取得した生成結果ではありません。</p>
+<section class="panel"><h2>比較する場面</h2><label for="scenario">評価例</label><select id="scenario"></select><p class="context" id="input"></p><div class="answers">
+<div class="answer"><h3>Ver.7.1の返答</h3><p id="baseline"></p></div>
+<div class="answer proposed"><h3>ChatGPTの改善例</h3><p id="candidate"></p></div></div>
+<p id="integration" class="muted"></p><h3>開発時の見直し</h3><p id="notes"></p>
+</section>
+<section class="panel"><h2>評価担当者の確認</h2><p class="muted">内容の評価は人が行います。問題がある場合は、他の評価が良くても修正が必要です。</p><div id="rubric"></div><p id="caseResult" role="status"></p><div class="actions"><button id="next" type="button">次の場面</button><button id="reset" type="button">全評価を消去</button></div></section>
+<section class="panel"><h2>確認結果</h2><p id="overall" role="status"></p><p>どの評価結果からも、生成AIの接続・公開・安全性の承認は行われません。実際の対象モデルの返答、第三者の安全性評価、費用・プライバシーの確認は別に必要です。</p><p class="muted">評価内容は保存・外部送信しません。画面を離れると消去します。APIキー、相談内容、健康情報などの入力欄はありません。</p></section>
+<footer><a href="./quality-review-680.html">固定学習の数値・事実評価</a><a href="./context-dialogue-710.html">利用者向け会話画面</a></footer>
+</main></body></html>
