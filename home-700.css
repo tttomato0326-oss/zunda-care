@@ -1,0 +1,31 @@
+*{box-sizing:border-box}
+:root{color-scheme:light}
+body{margin:0;background:#eaf2e9;color:#213d32;font:16px/1.65 system-ui,-apple-system,sans-serif}
+main{max-width:680px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-left)) 32px}
+.header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #c9d8cb;padding:0 0 16px;font-weight:750}
+small,.muted{color:#50665a;font-weight:400}
+h1{font-size:1.85rem;line-height:1.3;margin:25px 0 7px;letter-spacing:.01em}
+h2{font-size:1.1rem;margin:0 0 10px}
+p{margin:8px 0}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0}
+.card{position:relative;display:flex;flex-direction:column;gap:6px;justify-content:center;min-height:116px;padding:16px 43px 16px 16px;background:#fff;border:1px solid #c0d5c4;border-radius:16px;text-decoration:none;color:#244836}
+.card strong{font-size:1.04rem;line-height:1.4}
+.card span:not(.arrow){font-size:.88rem;color:#50665a}
+.card.featured{grid-column:1/-1;background:#d8edda;border-color:#a4c4a9}
+.arrow{position:absolute;right:15px;top:50%;transform:translateY(-50%);font-size:1.25rem}
+.panel{background:#f7faf5;border:1px solid #cddbd0;border-radius:16px;padding:16px;margin:16px 0}
+.settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.settings a{border:1px solid #c0d5c4;border-radius:9px;padding:10px;background:#fff;text-decoration:none;min-height:44px}
+a{color:#245d43}
+a:focus-visible,button:focus-visible{outline:3px solid #34774b;outline-offset:3px}
+.note p{font-size:.92rem}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:4px 0;font-size:.9rem}
+button{font:inherit;color:inherit;padding:11px 16px;border:1px solid #a8c3ac;border-radius:10px;background:#e1efdf;cursor:pointer;min-height:44px}
+button:disabled{opacity:.65;cursor:default}
+#checkResult{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:500px){.cards{grid-template-columns:1fr;gap:10px}.card{min-height:91px}.settings{grid-template-columns:1fr 1fr}}
+@media(max-width:340px){.settings{grid-template-columns:1fr}}
+html[data-display-contrast="high"] :is(.card,.settings a){background:#fff;border-color:#526b59;color:#111b15}
+html[data-display-contrast="high"] .card span:not(.arrow){color:#25382d}
+html[data-display-contrast="high"] .muted{color:#25382d}
+html[data-display-size="xlarge"] .cards{grid-template-columns:1fr}
