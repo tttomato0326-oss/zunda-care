@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="app-version" content="7.3.1-preview"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';connect-src 'none';form-action 'none';base-uri 'none'">
+<title>ずんだ相談室 | 評価担当者の評価票記入</title>
+<link rel="stylesheet" href="./home-700.css"><link rel="stylesheet" href="./model-review-730.css"><link rel="stylesheet" href="./model-review-entry-741.css"><link rel="stylesheet" href="./display-350.css">
+<script src="./display-350.js"></script><script defer src="./model-review-730.js"></script><script defer src="./model-review-entry-741.js"></script><script defer src="./model-review-entry-ui-741.js"></script>
+</head><body><main>
+<header class="header"><a href="./model-review-730.html">← モデル評価ページ</a><small>Ver.7.3.1 評価担当者向け</small></header>
+<h1>評価票を記入する</h1>
+<p class="muted">承認済みの環境で固定学習課題の実出力を既に確認した評価担当者のためのフォームです。ここで生成AIを実行したり、接続・課金したりすることはありません。</p>
+<section class="panel"><h2>実施状況</h2>
+<label for="model">担当者が確認した候補モデル名</label>
+<input type="text" id="model" placeholder="確認済みのモデル名のみ" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30">
+<p class="muted">設定上の候補は gpt-6.2-sol（または日付付き版）です。異なるモデルや未確認の場合は記入・保存を行わず、評価ページに戻ってください。</p>
+<label class="check"><input type="checkbox" id="confirmed">評価担当者として、契約管理者の承認済み環境でこの候補モデルの実出力を確認した</label>
+<p class="muted">本人確認や生成元の認証をする項目ではありません。APIキー、相談内容、回答原文、アカウント情報は入力しないでください。</p></section>
+<section class="panel"><h2>5課題の記入</h2><p>実出力の数値・項目をそのまま記録してください。不一致も記録できます。未実施の課題は未提出のままで構いません。</p><div id="cases"></div></section>
+<section class="panel"><h2>評価票を保存</h2><p id="count" role="status">実出力記入の選択：0件／5件</p><div class="actions"><button type="button" id="save" class="primary">記入済み評価票を保存</button><button type="button" id="clear">すべて消去</button></div><p id="status" role="status" aria-live="polite"></p><p class="muted">保存した評価票をモデル評価ページで読み込めます。未提出・要修正・重大な問題を区別し、公開承認は行いません。フォームの内容は外部送信・自動保存せず、画面を離れると消去します。</p></section>
+<footer><a href="./model-review-730.html">モデル評価ページへ</a></footer>
+</main></body></html>
