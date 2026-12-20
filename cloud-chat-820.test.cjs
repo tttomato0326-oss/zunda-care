@@ -1,0 +1,24 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),test=require('node:test'),assert=require('node:assert/strict');
+const src=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
+function fixture(options={}){
+ const nodes={},calls=[],saved=new Map(),handlers={},winHandlers={},status={ok:true,version:'8.2.0',scope:'supervised-school-and-general-knowledge',learningConfigured:true,voiceConfigured:true,styles:['normal'],monthlyReservationCapYen:3000,budgetGuardVersion:'8.2.0'};
+ class El{constructor(tag){this.tag=tag;this.value='';this.checked=false;this.children=[];this.dataset={};this.hidden=false;this.paused=true;this.disabled=false;this.className='';this.textContent='';}
+ append(...nodes){for(const n of nodes){n.parent=this;this.children.push(n);if(this.tag==='select'&&!this.value)this.value=n.value;}}
+ replaceChildren(...nodes){this.children=[];this.value='';this.append(...nodes);}
+ remove(){if(this.parent)this.parent.children=this.parent.children.filter(c=>c!==this);}
+ get options(){return this.children;} querySelectorAll(s){const out=[];for(const c of this.children){if(s==='.bubble'&&c.className.startsWith('bubble'))out.push(c);out.push(...c.querySelectorAll(s));}return out;}
+ querySelector(s){return this.querySelectorAll(s)[0];}scrollIntoView(){}pause(){this.paused=true;this.onpause?.();}removeAttribute(){}load(){}async play(){this.paused=false;this.onplay?.();}
+ }
+ for(const m of src('study-cloud-820.html').matchAll(/<([a-z0-9]+)\b[^>]*\bid="([^"]+)"/gi))nodes[m[2]]=new El(m[1]);
+ nodes.subject.value='math';nodes.length.value='standard';nodes.style.value='normal';nodes.speed.value='1';nodes.volume.value='100';
+ const doc={documentElement:new El('html'),hidden:false,getElementById:id=>nodes[id],createElement:t=>new El(t),createTextNode:t=>{const el=new El('text');el.textContent=t;return el;},addEventListener:(k,v)=>handlers[k]=v};
+ const req=async(url,opt)=>{calls.push({url,method:opt.method,body:opt.body?JSON.parse(opt.body):null});if(opt.method==='GET')return {ok:true,json:async()=>({...status,...options.status})};if(url.endsWith('/app-learning-820'))return {ok:true,json:async()=>({ok:true,source:'openai',answer:'一次方程式の学習回答なのだ。',receipt:'abc.def'})};return {ok:false,status:503,headers:new Headers()};};
+ const ctx=vm.createContext({document:doc,window:{addEventListener:(k,v)=>winHandlers[k]=v},localStorage:{getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)},fetch:req,AbortController,setTimeout,clearTimeout,URL,Blob});
+ vm.runInContext(src('cloud-chat-820.js'),ctx);
+ return {nodes,calls,saved,handlers,doc,winHandlers};
+}
+test('no automatic generation or API call and unavailable config cannot send',async()=>{const f=fixture({status:{learningConfigured:false}}),n=f.nodes;assert.equal(f.calls.length,0);await n.check.onclick();n.access.value='a'.repeat(64);n.access.oninput();n.consent.checked=true;n.consent.onchange();n.question.value='1+1';n.question.oninput();assert.ok(n.send.disabled);await n.send.onclick();assert.equal(f.calls.length,1);});
+test('explicit consent, code and status enable genuine provider POST, follow-up uses returned receipt',async()=>{const f=fixture(),n=f.nodes;await n.check.onclick();n.access.value='a'.repeat(64);n.access.oninput();n.question.value='一次方程式';n.question.oninput();assert.ok(n.send.disabled);n.consent.checked=true;n.consent.onchange();assert.equal(n.send.disabled,false);await n.send.onclick();assert.equal(f.calls.filter(x=>x.method==='POST').length,1);assert.equal(n.thread.querySelectorAll('.bubble').length,2);n.question.value='具体例';n.question.oninput();await n.send.onclick();assert.equal(f.calls.at(-1).body.context,'abc.def');assert.equal(f.calls.filter(x=>x.url.endsWith('/app-learning-voice-820')).length,0);assert.ok(!JSON.stringify([...f.saved]).includes('abc.def'));});
+test('automatic voice needs explicit voice consent and toggle; only signed receipt is sent',async()=>{const f=fixture(),n=f.nodes;await n.check.onclick();n.access.value='a'.repeat(64);n.access.oninput();n.consent.checked=true;n.consent.onchange();n.voiceConsent.checked=true;n.voiceConsent.onchange();n.autoVoice.checked=true;n.question.value='一次方程式';n.question.oninput();await n.send.onclick();const last=f.calls.at(-1);assert.ok(last.url.endsWith('/app-learning-voice-820'));assert.deepEqual(last.body,{receipt:'abc.def',style:'normal'});});
+test('visibility clear erases conversation and credentials, stores only theme',async()=>{const f=fixture(),n=f.nodes;await n.check.onclick();n.access.value='a'.repeat(64);n.access.oninput();n.consent.checked=true;n.consent.onchange();n.question.value='一次方程式';n.question.oninput();await n.send.onclick();f.doc.hidden=true;f.handlers.visibilitychange();assert.equal(n.access.value,'');assert.equal(n.consent.checked,false);assert.equal(n.thread.querySelectorAll('.bubble').length,0);assert.deepEqual([...f.saved.keys()],['zunda-care.cloud-theme.v1']);});

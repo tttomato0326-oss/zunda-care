@@ -1,0 +1,2 @@
+'use strict';
+(()=>{const key='zunda-care.cloud-theme.v1',root=document.documentElement,b=document.getElementById('homeTheme');if(!b)return;function set(t){root.dataset.theme=t;b.textContent=t==='dark'?'ライト':'ダーク';}try{set(localStorage.getItem(key)==='dark'?'dark':'light');}catch{set('light');}b.onclick=()=>{const t=root.dataset.theme==='dark'?'light':'dark';set(t);try{localStorage.setItem(key,t);}catch{}};})();
