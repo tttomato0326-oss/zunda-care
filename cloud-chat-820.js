@@ -15,17 +15,19 @@
  }
  function ready(){return !!config?.learningConfigured&&auth()&&$('consent').checked&&!operation&&!document.hidden;}
  function voiceReady(){return ready()&&!!config?.voiceConfigured&&$('voiceConsent').checked&&!!receipt;}
- function sync(){const v=config?.voiceConfigured===true&&$('voiceConsent').checked;$('autoVoice').disabled=!v;if(!v)$('autoVoice').checked=false;$('send').disabled=!ready()||!$('question').value.trim();$('generateVoice').disabled=!voiceReady()||!!prepared&&prepared.receipt===receipt&&prepared.style===$('style').value;$('check').disabled=checking||!!operation;$('budget').disabled=!config||!(config.learningConfigured||config.voiceConfigured)||!auth()||checking||!!operation||document.hidden;root.dataset.connected=String(!!config?.learningConfigured);$('count').textContent=$('question').value.length+' / 240';}
+ function sync(){const v=config?.voiceConfigured===true&&$('voiceConsent').checked;$('autoVoice').disabled=!v;if(!v)$('autoVoice').checked=false;$('send').disabled=!ready()||!$('question').value.trim();$('generateVoice').disabled=!voiceReady()||!!prepared&&prepared.receipt===receipt&&prepared.style===$('style').value;$('check').disabled=checking||!!operation;$('budget').disabled=!config||!(config.learningConfigured||config.voiceConfigured)||!auth()||checking||!!operation||document.hidden;root.dataset.connected=String(!!config?.learningConfigured);$('count').textContent=$('question').value.length+' / 240';if($('cancelRequest'))$('cancelRequest').hidden=!operation;}
  function setStatus(t){$('status').textContent=t;}
+ function resetBudget(){ $('budgetStatus').textContent='月額予約上限3,000円。実際の請求額とは異なります。'; }
+ function markBudgetStale(){ $('budgetStatus').textContent='予約額は再確認してください（実際の請求額とは異なります）。'; }
  function clearAudio({preserve=false}={}){if(preserve&&!player.paused&&audioURL)return;try{player.pause();player.removeAttribute('src');player.load();}catch{}if(audioURL)URL.revokeObjectURL(audioURL);audioURL=null;prepared=null;player.hidden=true;root.dataset.playing='false';}
  function cancel(){serial++;if(operation){operation.abort();operation=null;}if(checkCtl){checkCtl.abort();checkCtl=null;checking=false;}sync();}
  function erase({preserve=false}={}){
-  cancel();checking=false;receipt='';$('budgetStatus').textContent='予約額は実際の請求額とは異なります。';$('access').value='';$('question').value='';$('consent').checked=false;$('voiceConsent').checked=false;$('autoVoice').checked=false;$('background').checked=false;
+  cancel();checking=false;receipt='';resetBudget();$('access').value='';$('question').value='';$('consent').checked=false;$('voiceConsent').checked=false;$('autoVoice').checked=false;$('background').checked=false;
   for(const n of [...thread.querySelectorAll('.bubble')])n.remove();$('welcome').hidden=false;if($('reportHelp'))$('reportHelp').hidden=true;clearAudio({preserve});$('playStatus').textContent=preserve?'現在再生中の音声のみ継続しています。':'';setStatus('会話と利用許可を消去しました。');sync();
  }
  async function check(){
   if(checking||operation||document.hidden)return;
-  checking=true;config=null;sync();$('connectionStatus').textContent='サーバーの状態を確認中…';const token=++serial,ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),8000);checkCtl=ctl;
+  checking=true;config=null;resetBudget();sync();$('connectionStatus').textContent='サーバーの状態を確認中…';const token=++serial,ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),8000);checkCtl=ctl;
   try{const r=await fetch(endpoint,{method:'GET',cache:'no-store',credentials:'omit',redirect:'error',signal:ctl.signal});const d=await r.json();if(token!==serial||document.hidden)return;if(!r.ok||d?.version!=='8.2.0'||d.scope!=='supervised-school-and-general-knowledge'||d.monthlyReservationCapYen!==3000||d.budgetGuardVersion!=='8.2.0'||typeof d.learningConfigured!=='boolean'||typeof d.voiceConfigured!=='boolean'||!Array.isArray(d.styles))throw Error('not_ready');config=d;$('connectionStatus').textContent=d.learningConfigured?'文章生成の管理者設定あり（実生成は未確認）':'文章生成は管理者設定待ち';$('voiceStatus').textContent=d.voiceConfigured?'音声生成の管理者設定あり（実生成は未確認）':'音声生成は管理者設定待ち';$('style').replaceChildren();for(const s of d.styles){if(!Object.hasOwn(styleLabels,s))continue;const o=document.createElement('option');o.value=s;o.textContent=styleLabels[s];$('style').append(o);}if(!$('style').options.length)throw Error('styles');}
   catch{if(token===serial){config=null;$('connectionStatus').textContent='接続状態を確認できません。端末内チャットを利用できます。';$('voiceStatus').textContent='新規音声合成は未確認です。';}}
   finally{clearTimeout(timer);if(token===serial){checking=false;checkCtl=null;sync();}}
@@ -33,16 +35,16 @@
  function addBubble(text,who){const el=document.createElement('div');el.className='bubble '+who;if(who==='answer'){const s=document.createElement('span');s.className='source';s.textContent='AI生成・学習回答';el.append(s);}el.append(document.createTextNode(text));thread.append(el);$('welcome').hidden=true;while(thread.querySelectorAll('.bubble').length>24)thread.querySelector('.bubble').remove();el.scrollIntoView({block:'nearest',behavior:'auto'});}
  function errorMessage(status,d){if(status===429)return '予算予約上限または利用回数上限に達しました。追加の自動再試行はしません。';if(status===401)return 'アプリ利用専用コードを確認してください。';if(d?.error==='context_expired')return '前の回答の有効期限が切れました。消去して新しい質問を入力してください。';if(d?.error==='outside_scope')return '学習用AIでは答えられない質問です。個人的な相談や健康・安全に関することは信頼できる大人や専門家にも相談してください。';return '生成できませんでした。管理者設定や予算の状態を確認してください。自動再試行はしません。';}
  async function send(){
-  if(!ready())return;const question=$('question').value.trim();if(!question||question.length>240)return;if(obviousPrivateInput(question)){setStatus('個人情報が含まれる可能性があるため、送信していません。個人情報を除いた学習の質問にしてください。');return;}
+  if(!ready())return;const draft=$('question').value,question=draft.trim();if(!question||question.length>240)return;if(obviousPrivateInput(question)){setStatus('個人情報が含まれる可能性があるため、送信していません。個人情報を除いた学習の質問にしてください。');return;}
   const data={question,subject:$('subject').value,length:$('length').value,context:receipt};const code=$('access').value,auto=$('autoVoice').checked&&$('voiceConsent').checked;
-  clearAudio();const token=++serial,ctl=new AbortController();operation=ctl;const timer=setTimeout(()=>ctl.abort(),65000);sync();setStatus('文章を生成し、安全性を確認中…');
+  clearAudio();markBudgetStale();const token=++serial,ctl=new AbortController();operation=ctl;const timer=setTimeout(()=>ctl.abort(),65000);sync();setStatus('文章を生成し、安全性を確認中…');
   let autoPlay=false;
   try{
    const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+code},body:JSON.stringify(data),signal:ctl.signal,cache:'no-store',credentials:'omit',redirect:'error'});
    const d=await r.json();if(token!==serial||document.hidden)return;
    if(!r.ok||d?.ok!==true){if(d?.error==='outside_scope')receipt='';setStatus(errorMessage(r.status,d));return;}
    if(d.source!=='openai'||typeof d.answer!=='string'||!d.answer.trim()||d.answer.length>700||typeof d.receipt!=='string'||d.receipt.length>6500||!(/^[A-Za-z0-9_.-]+$/.test(d.receipt)))throw Error('response');
-   receipt=d.receipt;addBubble(question,'user');addBubble(d.answer,'answer');$('question').value='';setStatus('学習回答を生成しました。');autoPlay=auto;
+   receipt=d.receipt;addBubble(question,'user');addBubble(d.answer,'answer');if($('question').value===draft)$('question').value='';setStatus('学習回答を生成しました。');autoPlay=auto;
   }catch{if(token===serial)setStatus('文章生成の結果を確認できませんでした。自動再試行はしません。');}
   finally{clearTimeout(timer);if(token===serial){operation=null;sync();}}
   if(autoPlay&&token===serial&&voiceReady())await makeVoice(true);
@@ -51,7 +53,7 @@
  async function makeVoice(play=false){
   if(!voiceReady())return;const target=receipt,style=$('style').value,code=$('access').value;
   if(prepared?.receipt===target&&prepared.style===style){if(play)try{await player.play();}catch{}return;}
-  clearAudio();const token=++serial,ctl=new AbortController();operation=ctl;const timer=setTimeout(()=>ctl.abort(),40000);sync();$('playStatus').textContent='ずんだもん音声を生成中…';
+  clearAudio();markBudgetStale();const token=++serial,ctl=new AbortController();operation=ctl;const timer=setTimeout(()=>ctl.abort(),40000);sync();$('playStatus').textContent='ずんだもん音声を生成中…';
   try{
    const r=await fetch(voiceEndpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+code},body:JSON.stringify({receipt:target,style}),signal:ctl.signal,cache:'no-store',credentials:'omit',redirect:'error'});
    if(token!==serial||document.hidden)return;
@@ -76,8 +78,9 @@
  };
  if($('report'))$('report').onclick=()=>{erase();setStatus('会話と利用許可を消去しました。心配な回答があった場合は、信頼できる大人・契約管理者に直接伝えてください。報告内容は外部に送信していません。');if($('reportHelp'))$('reportHelp').hidden=false;};
  $('check').onclick=check;$('send').onclick=send;$('generateVoice').onclick=()=>makeVoice(false);$('clear').onclick=()=>erase();$('stop').onclick=()=>{cancel();try{player.pause();}catch{}$('playStatus').textContent='停止しました。';};
- $('question').oninput=sync;$('question').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send();}};
- $('access').oninput=()=>{if(receipt||operation||$('consent').checked||$('voiceConsent').checked||thread.querySelectorAll('.bubble').length){const next=$('access').value;erase();$('access').value=next;setStatus('利用コードが変更されたため、以前の会話と許可を消去しました。');}else{cancel();receipt='';clearAudio();}sync();};$('consent').onchange=()=>{if(!$('consent').checked)erase();sync();};
+ $('question').oninput=sync; // Enter inserts a newline; only the explicit Send button submits.
+ if($('cancelRequest'))$('cancelRequest').onclick=()=>{if(!operation)return;cancel();setStatus('待機を中止しました。送信済みの処理や料金を取り消せるとは限りません。自動再試行はしません。');$('playStatus').textContent='';};
+ $('access').oninput=()=>{resetBudget();if(receipt||operation||$('consent').checked||$('voiceConsent').checked||thread.querySelectorAll('.bubble').length){const next=$('access').value;erase();$('access').value=next;setStatus('利用コードが変更されたため、以前の会話と許可を消去しました。');}else{cancel();receipt='';clearAudio();}sync();};$('consent').onchange=()=>{if(!$('consent').checked)erase();sync();};
  $('voiceConsent').onchange=()=>{if(!$('voiceConsent').checked){cancel();clearAudio();$('autoVoice').checked=false;}sync();};$('style').onchange=()=>{cancel();clearAudio();sync();};$('subject').onchange=()=>{cancel();receipt='';clearAudio();setStatus('教科を変更しました。新しい学習文脈で開始します。');sync();};$('speed').onchange=audioSetting;$('volume').oninput=audioSetting;
  player.onplay=()=>root.dataset.playing='true';player.onpause=()=>root.dataset.playing='false';player.onended=()=>{root.dataset.playing='false';if(document.hidden)clearAudio();};player.onerror=()=>{clearAudio();$('playStatus').textContent='音声を再生できませんでした。';sync();};
  document.addEventListener('visibilitychange',()=>{if(document.hidden){const preserve=$('background').checked&&!player.paused;erase({preserve});}else sync();});window.addEventListener('pagehide',()=>erase());window.addEventListener('pageshow',e=>{if(e.persisted)erase();});
