@@ -1,0 +1,11 @@
+details.case{border:1px solid #c9dacb;border-radius:10px;padding:10px 12px;margin:9px 0;background:#fff}
+summary{font-weight:650;cursor:pointer;min-height:34px;padding:3px 0}
+details.case p{white-space:pre-wrap;overflow-wrap:anywhere}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+label{display:block;font-weight:650;margin:12px 0 5px}
+input[type=file]{display:block;max-width:100%;font:inherit;padding:6px 0}
+input[type=file]::file-selector-button{font:inherit;color:#244d36;padding:7px 10px;border:1px solid #a8c3ac;border-radius:8px;background:#e1efdf;cursor:pointer}
+.result{border:1px solid #cbdacd;border-radius:9px;padding:9px 11px;margin:8px 0;background:#fff;overflow-wrap:anywhere}
+#summary{font-weight:650;white-space:pre-wrap}
+#status:empty{display:none}
+html[data-display-contrast="high"] :is(details.case,.result){background:#fff;color:#111b15;border-color:#526b59}

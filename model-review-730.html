@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="app-version" content="7.3.0-preview"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';connect-src 'none';form-action 'none';base-uri 'none'">
+<title>ずんだ相談室 | 本番候補モデルの学習評価</title>
+<link rel="stylesheet" href="./home-700.css"><link rel="stylesheet" href="./model-review-730.css"><link rel="stylesheet" href="./display-350.css">
+<script src="./display-350.js"></script><script defer src="./model-review-730.js"></script><script defer src="./model-review-ui-730.js"></script>
+</head><body><main>
+<header class="header"><a href="./developer-360.html">← 開発者ダッシュボード</a><small>Ver.7.3.0 開発者・評価担当者向け</small></header>
+<h1>本番候補モデルの学習評価</h1>
+<p class="muted">5つの架空の学習課題で、解答の正確さ・文脈・日本語の品質を確認します。アプリから生成AIへの接続や課金は行いません。</p>
+<section class="panel"><h2>試験の状態</h2><p><strong>候補モデル：</strong><code>gpt-6.2-sol</code>（既存コードの設定名。実際の利用可否は未確認。）</p><p id="summary" role="status">実出力の評価票：未提出（0/5）</p><p class="muted">以下の評価票は担当者の申告で、実際の生成元・請求額・安全性をこの画面で認証することはできません。</p></section>
+<section class="panel"><h2>固定学習課題</h2><p class="muted">問題文と出力項目をまとめた評価用ファイルです。答えの数値を先に与えない問題を含みます。</p><div id="cases"></div><div class="actions"><button id="questions" type="button">5課題の評価資料を保存</button><button id="blank" type="button">未記入の評価票を保存</button></div></section>
+<section class="panel"><h2>評価担当者からの結果を確認</h2><p>承認済みの評価担当者が固定課題の出力を確認し、数値・構造化項目と5観点の判断をまとめた評価票のみを読み込めます。相談内容、回答原文、個人情報、APIキー、管理者コードなどは入れないでください。</p>
+<label for="receipt">評価票のJSONファイル（最大24KB・端末内でのみ読み込み）</label><input id="receipt" type="file" accept=".json,application/json"><div class="actions"><button id="read" type="button" disabled>評価票を確認</button><button id="clear" type="button">選択と結果を消去</button></div><p id="status" role="status"></p><div id="caseResults"></div>
+<p class="muted">未提出・未確認・要修正・重大な問題を分けて表示します。すべての項目がそろっても実運用や公開を承認するものではありません。読み込んだファイルは外部送信・保存せず、画面を離れると表示と選択を消去します。本来のファイル自体は消去しません。</p></section>
+<section class="panel"><h2>実施前に必要なこと</h2><ul><li>契約・予算を管理する大人や評価担当者による承認</li><li>承認済みの環境で固定学習課題だけの出力を確認</li><li>出力の数値だけでなく説明文・適用範囲を人が評価</li></ul><p>個人的な相談や実際のメンタルケアの出力評価は、この固定学習試験とは別です。</p></section>
+<footer><a href="./answer-quality-720.html">返答内容・安全性の比較</a><a href="./quality-review-680.html">従来の固定例評価</a></footer>
+</main></body></html>
