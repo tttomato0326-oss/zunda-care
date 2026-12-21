@@ -50,22 +50,54 @@
   if(autoPlay&&token===serial&&voiceReady())await makeVoice(true);
  }
  function audioSetting(){player.playbackRate=Number($('speed').value)||1;try{player.volume=Number($('volume').value)/100;}catch{}}
+ // Only fixed, non-sensitive error categories are shown. Never display provider error details.
+ const VOICE_ERROR_CODES=new Set(['not_enabled','monthly_budget','limit','locked','unavailable','budget_unavailable','invalid_budget','invalid_receipt','invalid_request','invalid_voice','voice_unavailable','generation_unavailable','unauthorized','origin_not_allowed']);
+ async function readVoiceErrorCode(response){
+  if(!/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type')||'')||!response.body)return '';
+  const reader=response.body.getReader(),parts=[];let size=0;
+  try{
+   while(true){const {done,value}=await reader.read();if(done)break;if((size+=value.length)>2048){void reader.cancel().catch(()=>{});return '';}parts.push(value);}
+   const bytes=new Uint8Array(size);let off=0;for(const part of parts){bytes.set(part,off);off+=part.length;}
+   const d=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+   return typeof d?.error==='string'&&VOICE_ERROR_CODES.has(d.error)?d.error:'';
+  }catch{return '';}finally{reader.releaseLock();}
+ }
+ function voiceErrorMessage(status,code){
+  const suffix=' 自動再試行はしません。';
+  if(status===429)return '音声生成は利用上限または予算予約上限に達したため停止しました。'+suffix;
+  if(status===401||status===403)return '音声生成は利用許可の確認で停止しました。管理者にご相談ください。'+suffix;
+  if(status===400){
+   if(code==='invalid_receipt')return '学習回答の有効性を確認できなかったため、音声生成を停止しました。'+suffix;
+   return '音声生成の要求を確認できませんでした。管理者にご相談ください。'+suffix;
+  }
+  if(status===503){
+   if(code==='not_enabled')return '音声生成は管理者による利用準備の確認待ちです。'+suffix;
+   if(code==='locked'||code==='unavailable'||code==='budget_unavailable'||code==='invalid_budget')return '安全のため音声生成を停止しました。利用記録・予約予算の確認が必要です。'+suffix;
+   if(code==='voice_unavailable')return '音声合成サービスから正常な音声を取得できませんでした。'+suffix;
+   return '音声生成サーバーで処理が停止しました（503）。詳細な原因は未確認です。'+suffix;
+  }
+  if(status===502||status===504)return '音声生成サーバーとの通信に問題が発生しました。'+suffix;
+  return '音声生成を完了できませんでした。原因は未確認です。'+suffix;
+ }
  async function makeVoice(play=false){
   if(!voiceReady())return;const target=receipt,style=$('style').value,code=$('access').value;
   if(prepared?.receipt===target&&prepared.style===style){if(play)try{await player.play();}catch{}return;}
   clearAudio();markBudgetStale();const token=++serial,ctl=new AbortController();operation=ctl;const timer=setTimeout(()=>ctl.abort(),40000);sync();$('playStatus').textContent='ずんだもん音声を生成中…';
+  let stage='request';
   try{
    const r=await fetch(voiceEndpoint,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+code},body:JSON.stringify({receipt:target,style}),signal:ctl.signal,cache:'no-store',credentials:'omit',redirect:'error'});
    if(token!==serial||document.hidden)return;
-   if(!r.ok){$('playStatus').textContent=errorMessage(r.status,{});return;}
+   if(!r.ok){const reason=await readVoiceErrorCode(r);if(token===serial&&!document.hidden)$('playStatus').textContent=voiceErrorMessage(r.status,reason);return;}
+   stage='audio';
    if(r.headers.get('content-type')!=='audio/wav'||!r.body)throw Error('audio');
    const reader=r.body.getReader(),parts=[];let total=0;
    try{while(true){const {done,value}=await reader.read();if(done)break;if(token!==serial||ctl.signal.aborted||(total+=value.length)>3*1024*1024)throw Error('size');parts.push(value);}}catch(e){void reader.cancel().catch(()=>{});throw e;}finally{reader.releaseLock();}
-   if(total<44||token!==serial||document.hidden||target!==receipt||!$('voiceConsent').checked)return;
+   if(token!==serial||document.hidden||target!==receipt||!$('voiceConsent').checked)return;
+   if(total<44)throw Error('wave');
    const blob=new Blob(parts,{type:'audio/wav'}),head=new Uint8Array(await blob.slice(0,12).arrayBuffer());if(token!==serial||document.hidden)return;if(String.fromCharCode(...head.slice(0,4))!=='RIFF'||String.fromCharCode(...head.slice(8,12))!=='WAVE')throw Error('wave');
    audioURL=URL.createObjectURL(blob);prepared={receipt:target,style};player.src=audioURL;player.hidden=false;audioSetting();player.load();$('playStatus').textContent='VOICEVOX:ずんだもん · 再生できます（再生し直すだけなら新規合成しません）';
    if(play)try{await player.play();}catch{$('playStatus').textContent='生成できました。再生ボタンを押してください。';}
-  }catch{if(token===serial)$('playStatus').textContent='音声生成を確認できませんでした。自動再試行はしません。';}
+  }catch{if(token===serial)$('playStatus').textContent=ctl.signal.aborted?'音声生成の待機時間を超えました。処理結果や予約額は未確認です。自動再試行はしません。':stage==='audio'?'取得した音声データを確認できませんでした。自動再試行はしません。':'音声生成サーバーに接続できませんでした。原因は未確認です。自動再試行はしません。';}
   finally{clearTimeout(timer);if(token===serial){operation=null;sync();}}
  }
  $('budget').onclick=async()=>{

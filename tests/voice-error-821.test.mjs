@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const source=readFileSync(new URL('../cloud-chat-820.js',import.meta.url),'utf8');
+const start=source.indexOf(' const VOICE_ERROR_CODES='),end=source.indexOf(' async function makeVoice(');
+assert.ok(start>=0&&end>start);
+const sandbox={TextDecoder,Uint8Array,JSON,Set};
+vm.runInNewContext(source.slice(start,end)+';this.api={readVoiceErrorCode,voiceErrorMessage}',sandbox);
+const {readVoiceErrorCode,voiceErrorMessage}=sandbox.api;
+const json=(o,status=503)=>new Response(JSON.stringify(o),{status,headers:{'content-type':'application/json; charset=utf-8'}});
+test('approval waiting',async()=>{assert.match(voiceErrorMessage(503,await readVoiceErrorCode(json({error:'not_enabled'}))),/利用準備/);});
+test('shared budget or lifetime limit',()=>assert.match(voiceErrorMessage(429,'monthly_budget'),/予算予約上限/));
+test('permission denial',()=>{for(const s of [401,403])assert.match(voiceErrorMessage(s,''),/利用許可/);});
+test('invalid prior answer',()=>assert.match(voiceErrorMessage(400,'invalid_receipt'),/有効性/));
+test('locked state and failed reservation',()=>{for(const c of ['locked','unavailable','budget_unavailable','invalid_budget'])assert.match(voiceErrorMessage(503,c),/安全のため/);});
+test('voice service failure',()=>assert.match(voiceErrorMessage(503,'voice_unavailable'),/正常な音声/));
+test('generic 503 is not asserted as budget or settings',()=>assert.match(voiceErrorMessage(503,'unknown'),/原因は未確認/));
+test('gateway failure',()=>{for(const s of [502,504])assert.match(voiceErrorMessage(s,''),/通信に問題/);});
+test('unexpected details never shown',async()=>{const c=await readVoiceErrorCode(json({error:'voice_unavailable',detail:'SECRET-NOT-FOR-UI'}));assert.equal(c,'voice_unavailable');assert.equal(voiceErrorMessage(503,c).includes('SECRET'),false);assert.equal(await readVoiceErrorCode(json({error:'SECRET-NOT-FOR-UI'})),'');});
+test('invalid JSON',async()=>assert.equal(await readVoiceErrorCode(new Response('{',{headers:{'content-type':'application/json'}})),''));
+test('non JSON response',async()=>assert.equal(await readVoiceErrorCode(new Response('text/html',{headers:{'content-type':'text/html'}})),''));
+test('oversize error body',async()=>assert.equal(await readVoiceErrorCode(json({error:'locked',detail:'x'.repeat(5000)})),''));
+test('all error messages say no retry',()=>{for(const [s,c] of [[400,'invalid_receipt'],[401,''],[403,''],[429,'limit'],[503,'not_enabled'],[503,'locked'],[503,'voice_unavailable'],[503,''],[504,''],[500,'']])assert.match(voiceErrorMessage(s,c),/自動再試行はしません/);});
+
